@@ -1,0 +1,24 @@
+{
+ "module": "agent_patterns",
+ "kind": "code",
+ "level": 1,
+ "minutes": 25,
+ "title": {
+  "zh": "两个工作流：路由与提示链",
+  "en": "Two workflows: routing and prompt chaining"
+ },
+ "prompt": {
+  "zh": "工作流的控制流程写在代码里，模型只负责其中的各个步骤。实现两个函数。`route(llm, query, handlers, default)` 让模型把 `query` 归入 `handlers` 的某个键（`llm(text)` 返回文本），然后调用对应的处理函数并返回其结果。模型的回答去掉首尾空白并转为小写后再匹配，不在键中时调用 `default`。`chain(llm, templates, x, gate=None)` 依次把上一步的输出填入每个模板的 `{input}` 位置并调用模型。如果给了 `gate`，每一步之后调用 `gate(step_index, output)`，返回假值时提前结束，函数返回 `(最后的输出, 已完成的步数)`。",
+  "en": "In a workflow the control flow is written in code and the model only carries out the individual steps. Implement two functions. `route(llm, query, handlers, default)` has the model assign `query` to one of the keys of `handlers` (`llm(text)` returns text), then calls the matching handler and returns its result. The reply of the model is stripped and lowercased before matching, and `default` is called when it is not among the keys. `chain(llm, templates, x, gate=None)` fills the previous output into the `{input}` slot of each template in turn and calls the model. If `gate` is given, `gate(step_index, output)` is called after each step, and a false value ends the chain early. The function returns `(last output, number of completed steps)`."
+ },
+ "hints": [
+  {
+   "zh": "路由的提示词需要列出全部可选的类别，并要求模型只回答类别名。提示词的具体措辞不在测试范围内。",
+   "en": "The routing prompt has to list all available categories and ask the model to answer with the category name only. The exact wording is not tested."
+  },
+  {
+   "zh": "`chain` 中用 `template.format(input=x)` 填入上一步的结果。门控不通过的那一步也计入已完成的步数。",
+   "en": "In `chain`, `template.format(input=x)` fills in the previous result. The step at which the gate fails still counts as completed."
+  }
+ ]
+}

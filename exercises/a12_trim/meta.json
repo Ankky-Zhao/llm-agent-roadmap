@@ -1,0 +1,24 @@
+{
+ "module": "agent_from_scratch",
+ "kind": "code",
+ "level": 2,
+ "minutes": 30,
+ "title": {
+  "zh": "在预算内裁剪历史",
+  "en": "Trimming the history to a budget"
+ },
+ "prompt": {
+  "zh": "历史每一轮都在变长，超过上下文窗口之前需要裁剪。实现 `trim_history(messages, budget, count)`，其中 `count(message)` 返回一条消息的 token 数。规则如下。开头的 system 消息和第一条 user 消息保留。其余消息按“轮”分组，一轮由一条助手消息和紧随其后的工具消息组成，一轮要么整体保留，要么整体丢弃，因为缺少对应调用的工具结果会让模型困惑，一些 API 还会直接报错。从最近的一轮向前保留，直到再加一轮就会超出预算。返回裁剪后的新列表，顺序不变。",
+  "en": "The history grows in every turn and has to be trimmed before it exceeds the context window. Implement `trim_history(messages, budget, count)`, where `count(message)` returns the number of tokens of one message. The rules are as follows. The leading system message and the first user message are kept. The remaining messages are grouped into turns, a turn being one assistant message with the tool messages that follow it, and a turn is kept or dropped as a whole, since a tool result without its call confuses the model and some APIs reject it outright. Turns are kept from the most recent backwards until adding one more would exceed the budget. The trimmed list is returned as a new list in the original order."
+ },
+ "hints": [
+  {
+   "zh": "先把固定保留的开头部分分出来，再把剩下的消息切成轮。遇到 role 为 assistant 的消息就开始新的一轮。",
+   "en": "Split off the fixed head first, then cut the remaining messages into turns. A message with role assistant starts a new turn."
+  },
+  {
+   "zh": "从后向前遍历各轮，累计 token 数。某一轮放不下时停止，不再考虑更早的轮，这样保留下来的历史是连续的。",
+   "en": "Walk through the turns from the end, accumulating token counts. Stop at the first turn that does not fit and do not consider earlier ones, so that the kept history is contiguous."
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "module": "structured_output",
+ "kind": "derivation",
+ "level": 1,
+ "minutes": 15,
+ "title": {
+  "zh": "重试能把成功率提高多少",
+  "en": "How much retries raise the success rate"
+ },
+ "prompt": {
+  "zh": "设单次调用得到合格输出的概率为 $p$，各次尝试相互独立，最多尝试 $k$ 次。\n\n(a) 求至少成功一次的概率，以及平均需要的调用次数。取 $p=0.9$、$k=3$ 计算，数值仅为示例。\n\n(b) 一个任务包含 $m=20$ 次这样的调用，全部合格才算完成。比较不重试与最多尝试 3 次时任务完成的概率。\n\n(c) 独立性假设在实际中往往不成立。说明原因，并说明它使 (a) 的结果偏高还是偏低。",
+  "en": "Let a single call produce an acceptable output with probability $p$, let the attempts be independent, and allow at most $k$ attempts.\n\n(a) Find the probability of at least one success and the mean number of calls needed. Evaluate for $p=0.9$ and $k=3$, values chosen as an example.\n\n(b) A task consists of $m=20$ such calls and is complete only if all are acceptable. Compare the probability of completing the task without retries and with at most 3 attempts.\n\n(c) The independence assumption often fails in practice. Explain why, and whether it makes the result of (a) too high or too low."
+ },
+ "hints": [
+  {
+   "zh": "全部失败的概率是 $(1-p)^k$。调用次数是一个在第 $k$ 次截断的几何分布，第 $j$ 次被用到的条件是前 $j-1$ 次都失败。",
+   "en": "The probability that all attempts fail is $(1-p)^k$. The number of calls follows a geometric distribution truncated at $k$, and attempt $j$ is used exactly when the first $j-1$ attempts failed."
+  }
+ ],
+ "solution": {
+  "zh": "(a) 成功概率为 $1-(1-p)^k$。第 $j$ 次调用发生的概率是 $(1-p)^{j-1}$，所以平均调用次数为 $\\sum_{j=1}^{k}(1-p)^{j-1}=\\frac{1-(1-p)^k}{p}$。代入得成功概率 $1-0.1^3=0.999$，平均调用 $0.999/0.9=1.11$ 次。成本增加约 11%，失败率从 10% 降到 0.1%。\n\n(b) 不重试时为 $0.9^{20}=0.122$。每次调用最多尝试 3 次时为 $0.999^{20}=0.980$。单步看上去不错的 90%，在 20 步的任务里只剩约 12%，这是多步任务需要校验与重试的原因。\n\n(c) 失败常有共同的原因，例如 schema 本身含糊、输入中有模型难以处理的内容，或提示词引导出了某种固定的错误。这时第一次失败之后，后面几次失败的概率高于 $1-p$，各次尝试正相关，实际成功率低于 $1-(1-p)^k$。把具体的错误反馈给模型，作用就是让后一次尝试不再是前一次的重复，在实际中可以使后续尝试的成功率高于单纯重新采样。反馈能带来多大改善取决于任务和模型，需要在自己的数据上测量。",
+  "en": "(a) The success probability is $1-(1-p)^k$. Call $j$ takes place with probability $(1-p)^{j-1}$, so the mean number of calls is $\\sum_{j=1}^{k}(1-p)^{j-1}=\\frac{1-(1-p)^k}{p}$. Substituting gives a success probability of $1-0.1^3=0.999$ and a mean of $0.999/0.9=1.11$ calls. The cost rises by about 11% and the failure rate falls from 10% to 0.1%.\n\n(b) Without retries the probability is $0.9^{20}=0.122$. With at most 3 attempts per call it is $0.999^{20}=0.980$. A per-step rate of 90%, which looks acceptable, leaves about 12% over a task of 20 steps, which is why multi-step tasks need validation and retries.\n\n(c) Failures often share a cause, such as an ambiguous schema, input that the model handles poorly, or a prompt that elicits one fixed mistake. After a first failure the later attempts then fail with a probability above $1-p$. The attempts are positively correlated and the real success rate lies below $1-(1-p)^k$. Feeding the specific errors back to the model serves to make the next attempt differ from a repetition of the previous one, and in practice it can raise the success rate of later attempts above that of plain resampling. How much the feedback helps depends on the task and the model and has to be measured on one's own data."
+ }
+}

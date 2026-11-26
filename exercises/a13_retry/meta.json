@@ -1,0 +1,27 @@
+{
+ "module": "structured_output",
+ "kind": "code",
+ "level": 2,
+ "minutes": 30,
+ "requires": [
+  "a13_validate"
+ ],
+ "title": {
+  "zh": "带错误反馈的重试",
+  "en": "Retrying with error feedback"
+ },
+ "prompt": {
+  "zh": "实现 `structured_call(llm, schema, prompt, max_attempts=3)`，其中 `llm(messages)` 返回一段文本。每次尝试先从文本中取出 JSON（模型常把它包在 ```json 代码块里，或在前后加说明），再解析，再用上一题的 `validate` 校验。失败时，把模型的原始输出作为助手消息加入历史，再加一条 user 消息，内容包含具体的错误，然后重试。成功时返回 `(value, attempts)`。用完次数仍失败时抛出 `ValueError`。把错误原样告诉模型，比单纯重新采样更有效，因为模型能看到哪里错了。",
+  "en": "Implement `structured_call(llm, schema, prompt, max_attempts=3)`, where `llm(messages)` returns text. Each attempt first extracts the JSON from the text (models often wrap it in a ```json fence or add remarks around it), then parses it, then validates it with `validate` from the previous exercise. On failure, the raw output of the model is appended to the history as an assistant message, followed by a user message that contains the specific errors, and the call is retried. On success, `(value, attempts)` is returned. If the attempts are used up, `ValueError` is raised. Telling the model the errors verbatim works better than plain resampling, since the model can see what went wrong."
+ },
+ "hints": [
+  {
+   "zh": "取出 JSON 的一个简单办法是找第一个 `{` 和最后一个 `}`，取两者之间的部分。找不到时按解析失败处理。",
+   "en": "A simple way to extract the JSON is to take the span from the first `{` to the last `}`. If none is found, treat it as a parse failure."
+  },
+  {
+   "zh": "解析失败和校验失败走同一条路径，都得到一个错误信息的列表，再拼进反馈消息。",
+   "en": "Parse failures and validation failures share one path. Both yield a list of error messages that go into the feedback message."
+  }
+ ]
+}

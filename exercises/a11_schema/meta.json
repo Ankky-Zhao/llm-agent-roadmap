@@ -1,0 +1,24 @@
+{
+ "module": "tool_calling",
+ "kind": "code",
+ "level": 1,
+ "minutes": 20,
+ "title": {
+  "zh": "从函数签名生成工具描述",
+  "en": "A tool description from a function signature"
+ },
+ "prompt": {
+  "zh": "模型看不到函数本身，只能看到一段描述它的 JSON。实现 `tool_schema(fn)`，从函数名、文档字符串的第一行和带类型标注的参数生成这段描述。类型按 `int → integer`、`float → number`、`str → string`、`bool → boolean`、`list → array` 对应，没有默认值的参数列入 `required`。",
+  "en": "The model never sees the function itself, only a piece of JSON that describes it. Implement `tool_schema(fn)`, which builds this description from the function name, the first line of the docstring and the annotated parameters. Types map as `int → integer`, `float → number`, `str → string`, `bool → boolean`, `list → array`, and parameters without a default go into `required`."
+ },
+ "hints": [
+  {
+   "zh": "`inspect.signature(fn).parameters` 给出按顺序排列的参数，每个参数有 `annotation` 和 `default`。没有默认值时 `default` 等于 `inspect.Parameter.empty`。",
+   "en": "`inspect.signature(fn).parameters` gives the parameters in order, each with `annotation` and `default`. Without a default, `default` equals `inspect.Parameter.empty`."
+  },
+  {
+   "zh": "文档字符串可能为空，也可能有多行。用 `(fn.__doc__ or '').strip().split('\\n')[0]` 取第一行。",
+   "en": "The docstring may be missing or span several lines. `(fn.__doc__ or '').strip().split('\\n')[0]` takes the first line."
+  }
+ ]
+}

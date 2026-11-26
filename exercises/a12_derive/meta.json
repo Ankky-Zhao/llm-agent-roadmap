@@ -1,0 +1,28 @@
+{
+ "module": "agent_from_scratch",
+ "kind": "derivation",
+ "level": 2,
+ "minutes": 20,
+ "title": {
+  "zh": "一次任务累计读入多少 token",
+  "en": "How many tokens a task reads in total"
+ },
+ "prompt": {
+  "zh": "设系统提示词与工具描述共 $S$ 个 token，每一轮向历史中新增 $d$ 个 token（助手消息加工具结果），任务共进行 $n$ 轮。\n\n(a) 写出第 $t$ 轮的输入 token 数，并求 $n$ 轮累计的输入 token 数。取 $S=2000$、$d=700$、$n=20$ 计算。这组数值只是示例。\n\n(b) 使用提示缓存时，上一轮已经读过的前缀按 $r$ 倍价格计费，新增部分按 $w$ 倍价格写入缓存。取 $r=0.1$、$w=1.25$，这是 Anthropic 文档中 5 分钟缓存的读取与写入倍率（核对于 2026-11-26）。求累计费用，以常规输入价下的 token 数为单位，并与 (a) 比较。\n\n(c) 轮数加倍时，(a) 的结果大约变为几倍？这说明了什么？",
+  "en": "Let the system prompt and tool descriptions take $S$ tokens, let every turn add $d$ tokens to the history (the assistant message plus the tool results), and let the task run for $n$ turns.\n\n(a) Write the number of input tokens in turn $t$ and the cumulative input over $n$ turns. Evaluate for $S=2000$, $d=700$, $n=20$. These values are an example only.\n\n(b) With prompt caching, the prefix already read in the previous turn is billed at $r$ times the price and the new part is written to the cache at $w$ times the price. Take $r=0.1$ and $w=1.25$, the read and write multipliers of the 5-minute cache in the documentation of Anthropic (checked on 2026-11-26). Find the cumulative cost in units of tokens at the regular input price and compare with (a).\n\n(c) By what factor does the result of (a) grow when the number of turns doubles, and what does this indicate?"
+ },
+ "hints": [
+  {
+   "zh": "第 $t$ 轮开始时，历史中已有前 $t-1$ 轮新增的内容。累计量是一个等差数列的和。",
+   "en": "At the start of turn $t$ the history holds what the first $t-1$ turns added. The cumulative amount is the sum of an arithmetic series."
+  },
+  {
+   "zh": "(b) 中第 1 轮没有可读的缓存，$S$ 全部按写入价计费。从第 2 轮起，缓存读取的部分是上一轮的全部输入。",
+   "en": "In (b), turn 1 has no cache to read, and all of $S$ is billed at the write price. From turn 2 on, the part read from the cache is the whole input of the previous turn."
+  }
+ ],
+ "solution": {
+  "zh": "(a) 第 $t$ 轮的输入为 $S+(t-1)d$。累计为 $\\sum_{t=1}^{n}\\big(S+(t-1)d\\big)=nS+d\\,\\frac{n(n-1)}{2}$。代入得 $20\\times2000+700\\times190=173000$。其中 133000 来自不断重读的历史，系统提示词只占 40000。\n\n(b) 第 1 轮的费用为 $wS$。第 $t\\ge2$ 轮从缓存读取上一轮的输入 $S+(t-2)d$，并写入新增的 $d$，费用为 $r\\big(S+(t-2)d\\big)+wd$。累计为 $wS+r\\Big[(n-1)S+d\\,\\frac{(n-1)(n-2)}{2}\\Big]+w(n-1)d$。代入得 $2500+0.1\\times(38000+119700)+1.25\\times13300=34895$，约为不使用缓存时的 20%。这个结果的前提是每一轮都命中缓存，即前缀逐字不变，并且两轮之间的间隔不超过缓存的有效期。\n\n(c) $n$ 较大时，$d\\,n(n-1)/2$ 一项占主导，轮数加倍时累计量接近变为 4 倍。按示例数值，$n=40$ 时为 $80000+700\\times780=626000$，是 $n=20$ 时的 3.6 倍。累计输入随轮数按平方增长，所以长任务的成本主要由历史的重复读取决定，缓存、裁剪和压缩历史都是针对这一项的措施。",
+  "en": "(a) The input of turn $t$ is $S+(t-1)d$. The cumulative amount is $\\sum_{t=1}^{n}\\big(S+(t-1)d\\big)=nS+d\\,\\frac{n(n-1)}{2}$. Substituting gives $20\\times2000+700\\times190=173000$. Of this, 133000 comes from rereading the growing history and the system prompt accounts for 40000 only.\n\n(b) Turn 1 costs $wS$. Turn $t\\ge2$ reads the input of the previous turn, $S+(t-2)d$, from the cache and writes the new $d$, at a cost of $r\\big(S+(t-2)d\\big)+wd$. The cumulative cost is $wS+r\\Big[(n-1)S+d\\,\\frac{(n-1)(n-2)}{2}\\Big]+w(n-1)d$. Substituting gives $2500+0.1\\times(38000+119700)+1.25\\times13300=34895$, about 20% of the cost without caching. The result presupposes a cache hit in every turn, which requires the prefix to stay identical character for character and the gap between two turns to stay within the lifetime of the cache.\n\n(c) For large $n$ the term $d\\,n(n-1)/2$ dominates, and doubling the turns makes the cumulative amount close to 4 times as large. With the example values, $n=40$ gives $80000+700\\times780=626000$, which is 3.6 times the value at $n=20$. Cumulative input grows quadratically with the number of turns, so the cost of a long task is determined mainly by the repeated reading of the history. Caching, trimming and compacting the history are all measures against this term."
+ }
+}

@@ -7,12 +7,13 @@
 <meta name="description" content="A bilingual (中文 / English) roadmap for learning LLM agents: from foundations to frontier research, with verified resources, a paper timeline and a project ladder.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" onload="window.__katexCss=1">
 <style>
 :root{
   --bg:#F6F7F4; --surface:#FFFFFF; --surface-2:#EEF1EC; --ink:#151A1E; --muted:#5B6670; --line:#D6DCD8; --line-soft:#E6EAE6;
   --accent:#1E6B4F; --accent-ink:#175640; --accent-soft:#DDEEE5; --accent-2:#3E5A8C; --accent-2-soft:#E1E8F4;
   --pin:#B4641E; --pin-soft:#F7E8D8; --l1:#7FA394; --l2:#1E6B4F; --l3:#0F3D2C; --done:#2E7D4F;
-  --job:#3E5A8C; --research:#7A4E9A;
+  --job:#3E5A8C; --research:#7A4E9A; --code-bg:#F1F3EF;
   --shadow:0 1px 2px rgba(21,26,30,.05),0 10px 30px -18px rgba(21,26,30,.28);
   --display:"Sora","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   --body:"Source Sans 3","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
@@ -21,12 +22,12 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0F1412; --surface:#171D1A; --surface-2:#1F2622; --ink:#E7ECE8; --muted:#97A39C; --line:#2B3530; --line-soft:#222B26;
   --accent:#5FC199; --accent-ink:#8ED9B8; --accent-soft:#173226; --accent-2:#8FA9DC; --accent-2-soft:#1D2739;
-  --pin:#E2A05E; --pin-soft:#33261A; --l1:#7FA394; --l2:#5FC199; --l3:#B9E6D0; --done:#7BD19E; --job:#8FA9DC; --research:#C39BE0;
+  --pin:#E2A05E; --pin-soft:#33261A; --l1:#7FA394; --l2:#5FC199; --l3:#B9E6D0; --done:#7BD19E; --job:#8FA9DC; --research:#C39BE0; --code-bg:#121815;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -18px rgba(0,0,0,.7);}}
 :root[data-theme="dark"]{
   --bg:#0F1412; --surface:#171D1A; --surface-2:#1F2622; --ink:#E7ECE8; --muted:#97A39C; --line:#2B3530; --line-soft:#222B26;
   --accent:#5FC199; --accent-ink:#8ED9B8; --accent-soft:#173226; --accent-2:#8FA9DC; --accent-2-soft:#1D2739;
-  --pin:#E2A05E; --pin-soft:#33261A; --l1:#7FA394; --l2:#5FC199; --l3:#B9E6D0; --done:#7BD19E; --job:#8FA9DC; --research:#C39BE0;
+  --pin:#E2A05E; --pin-soft:#33261A; --l1:#7FA394; --l2:#5FC199; --l3:#B9E6D0; --done:#7BD19E; --job:#8FA9DC; --research:#C39BE0; --code-bg:#121815;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -18px rgba(0,0,0,.7);}
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -193,13 +194,85 @@ section.sec{padding-top:56px}
 .foot a{color:var(--accent-ink)}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
 [data-lang="zh"] .en-only,[data-lang="en"] .zh-only{display:none!important}
+
+/* ---- lessons: explanation, derivations, exercises ---- */
+.lesson{margin:4px 0 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.lesson>summary{cursor:pointer;padding:10px 16px;font-family:var(--display);font-weight:600;font-size:15.5px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.lesson>summary .meta{font-family:var(--mono);font-size:12px;color:var(--muted);font-weight:400}
+.lesson[open]>summary{border-bottom:1px solid var(--line-soft)}
+.lbody{padding:2px 18px 20px}
+.mnum{font-family:var(--mono);font-size:13px;color:var(--accent-ink);margin-right:8px}
+.mwhy{margin-top:16px;padding:10px 16px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;font-size:15px}
+.mwhy b{color:var(--accent-ink);display:block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:500}
+.mwhy p{margin:0;max-width:86ch}
+.terms{margin-top:12px;font-size:14px}
+.terms b{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-right:8px}
+.terms a{display:inline-block;margin:3px 6px 0 0;padding:2px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:13px}
+.terms a:hover{border-color:var(--accent)}
+.blk{margin-top:24px}
+.blk>h5{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:500;display:flex;gap:10px;align-items:center}
+.blk>h5::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+.prose p{margin:0 0 12px;max-width:76ch}
+code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+figure{margin:18px 0 6px}
+figure .frame{background:var(--surface);border:1px solid var(--line-soft);border-radius:10px;padding:10px;overflow-x:auto}
+figure svg{display:block;width:100%;min-width:560px;height:auto;font-family:var(--body)}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:8px;max-width:76ch}
+svg .f-ink{fill:var(--ink)} svg .f-muted{fill:var(--muted)} svg .f-accent{fill:var(--accent)} svg .f-pin{fill:var(--pin)} svg .f-surface{fill:var(--surface)}
+svg .f-soft{fill:var(--accent-soft)} svg .f-on{fill:var(--bg)} svg .f-pinsoft{fill:var(--pin-soft)} svg .f-a2soft{fill:var(--accent-2-soft)}
+svg .s-line{stroke:var(--line)} svg .s-muted{stroke:var(--muted)} svg .s-accent{stroke:var(--accent)} svg .s-pin{stroke:var(--pin)}
+svg .mono{font-family:var(--mono)}
+[data-lang="zh"] [data-l="en"],[data-lang="en"] [data-l="zh"]{display:none}
+.deriv{border:1px solid var(--line-soft);border-radius:10px;margin-top:12px;overflow:hidden;background:var(--surface)}
+.deriv>summary{cursor:pointer;padding:10px 16px;font-weight:600;font-family:var(--display);font-size:15.5px;background:var(--surface-2)}
+.deriv ol{list-style:none;margin:0;padding:4px 16px 10px;counter-reset:st}
+.deriv li{counter-increment:st;display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 8px;padding:12px 0;border-top:1px dashed var(--line-soft)}
+.deriv li:first-child{border-top:0}
+.deriv li::before{content:counter(st);font-family:var(--mono);font-size:12px;color:var(--accent-ink);background:var(--accent-soft);width:22px;height:22px;border-radius:50%;display:grid;place-items:center;margin-top:4px}
+.deriv .tex{overflow-x:auto;overflow-y:hidden;padding:2px 0 6px}
+.deriv .note{font-size:14.5px;color:var(--muted);margin:0;max-width:74ch}
+.deriv .src{font-size:13px;color:var(--muted);padding:0 16px 12px}
+.katex{font-size:1.05em} math{font-size:1.05em}
+.ex{border:1px solid var(--line);border-radius:10px;margin-top:14px;padding:16px 18px;background:var(--surface)}
+.ex-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.ex-h h6{font-family:var(--display);font-size:16.5px;margin:0;font-weight:600}
+.ex-h .exdone{margin-left:auto;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
+.ex-h .exdone input{margin:0;width:16px;height:16px;accent-color:var(--done)}
+.ex .prompt{margin:8px 0 10px;font-size:15px;max-width:76ch}
+.ex .prompt p{margin:0 0 8px}
+pre{background:var(--code-bg);border:1px solid var(--line-soft);border-radius:8px;padding:12px 14px;overflow:auto;font-family:var(--mono);font-size:12.8px;line-height:1.55;margin:0;max-height:520px;tab-size:4;font-variant-ligatures:none}
+pre .c{color:var(--muted);font-style:italic} pre .k{color:var(--accent-2)} pre .s{color:var(--pin)} pre .todo{color:var(--pin);font-weight:500;font-style:normal;background:var(--pin-soft);border-radius:3px}
+.codewrap{position:relative;margin-top:6px}
+.codewrap .lab{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.copy{font-family:var(--mono);font-size:11px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:5px;padding:2px 8px;cursor:pointer}
+.copy:hover{color:var(--ink);border-color:var(--ink)}
+.fold{margin-top:8px;border:1px solid var(--line-soft);border-radius:8px}
+.fold>summary{cursor:pointer;padding:7px 12px;font-size:14px;font-weight:500}
+.fold>div{padding:4px 12px 12px;font-size:14.5px}
+.fold>div p{margin:0 0 8px}
+.fold.hint>summary{color:var(--pin)} .fold.sol>summary{color:var(--accent-ink)}
+.colab{display:inline-flex;align-items:center;gap:8px;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:var(--ink);background:var(--surface);margin-top:4px}
+.colab:hover{border-color:var(--accent)}
+.runline{font-size:13.5px;color:var(--muted);margin:6px 0 0;font-family:var(--mono)}
+.faq{border-top:1px dashed var(--line-soft);padding:12px 0}
+.faq:first-of-type{border-top:0;padding-top:0}
+.faq h6{font-family:var(--body);font-size:15.5px;margin:0 0 4px;font-weight:600}
+.faq h6::before{content:"Q";font-family:var(--mono);font-size:11px;color:var(--pin);border:1px solid var(--pin);border-radius:4px;padding:0 5px;margin-right:8px;vertical-align:1px}
+.faq p{margin:0 0 6px;font-size:15px;max-width:76ch}
+.tag.acc{color:var(--accent-ink);border-color:var(--accent);background:var(--accent-soft)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.gt{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px}
+.gt b{font-family:var(--display);font-weight:600;font-size:15px}
+.gt .alt{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:8px}
+.gt p{margin:3px 0 0}
+.gt .to{font-family:var(--mono);font-size:11.5px;color:var(--muted);display:inline-block;margin-top:4px}
 </style>
 </head>
 <body>
 <div class="top"><div class="in">
   <a class="brand" href="#top"><i></i>Agent Atlas</a>
   <nav class="topnav" aria-label="sections">
-    <a href="#how" data-i="nav_how"></a><a href="#map" data-i="nav_map"></a><a href="#path" data-i="nav_path"></a><a href="#papers" data-i="nav_papers"></a><a href="#projects" data-i="nav_projects"></a><a href="#research" data-i="nav_research"></a><a href="#check" data-i="nav_check"></a>
+    <a href="#how" data-i="nav_how"></a><a href="#map" data-i="nav_map"></a><a href="#path" data-i="nav_path"></a><a href="#papers" data-i="nav_papers"></a><a href="#projects" data-i="nav_projects"></a><a href="#research" data-i="nav_research"></a><a href="#glossary" data-i="nav_gl"></a><a href="#check" data-i="nav_check"></a>
   </nav>
   <div class="seg" id="langSeg" role="group" aria-label="language"><button data-lang="zh">中文</button><button data-lang="en">English</button></div>
 </div></div>
@@ -288,8 +361,14 @@ section.sec{padding-top:56px}
     <ol class="steps" id="steps"></ol>
   </section>
 
+  <section class="sec" id="glossary">
+    <div class="sec-h"><span class="k">07</span><h2 data-i="gl_h"></h2></div>
+    <p class="sec-p" data-i="gl_p"></p>
+    <div class="gloss" id="gloss"></div>
+  </section>
+
   <section class="sec" id="check">
-    <div class="sec-h"><span class="k">07</span><h2 data-i="check_h"></h2></div>
+    <div class="sec-h"><span class="k">08</span><h2 data-i="check_h"></h2></div>
     <p class="sec-p" data-i="check_p"></p>
     <div class="check" id="checklist"></div>
   </section>
@@ -313,6 +392,13 @@ section.sec{padding-top:56px}
     tr_both:{zh:'全部',en:'Everything'}, tr_both_d:{zh:'不做筛选',en:'no filtering'},
     tr_job:{zh:'求职 / 工程',en:'Industry / engineering'}, tr_job_d:{zh:'阶段 1 到 4，加一个上线项目',en:'stages 1–4 plus a deployed project'},
     tr_research:{zh:'科研',en:'Research'}, tr_research_d:{zh:'阶段 1 到 3，加前沿方向与复现',en:'stages 1–3 plus frontiers and reproduction'},
+    nav_gl:{zh:'术语表',en:'Glossary'}, gl_h:{zh:'术语表',en:'Glossary'}, gl_p:{zh:'基础术语的简短解释，中英对照，每条指向讲解它的模块。',en:'Short explanations of basic terms in both languages, each pointing to the module that covers it.'},
+    l_open:{zh:'讲解与练习',en:'Explanation and exercises'}, l_ex:{zh:'个练习',en:'exercises'}, l_min:{zh:'分钟',en:'min'},
+    m_plain:{zh:'打个比方',en:'An everyday picture'}, m_terms:{zh:'新术语',en:'New terms'},
+    b_explain:{zh:'讲解',en:'Explanation'}, b_deriv:{zh:'公式与推导',en:'Formulas and derivations'}, b_ex:{zh:'练习',en:'Exercises'}, b_faq:{zh:'常见疑问',en:'Common questions'},
+    k_code:{zh:'代码',en:'code'}, k_derivation:{zh:'推导',en:'derivation'}, level:{zh:'难度',en:'level'}, net:{zh:'需要联网',en:'needs network'}, needs:{zh:'本题用到',en:'Builds on'},
+    starter:{zh:'函数框架',en:'Starter code'}, tests:{zh:'自动检查（接在你的代码后面运行）',en:'Automatic checks (run after your code)'}, hint:{zh:'提示',en:'Hint'}, solution:{zh:'参考答案',en:'Reference solution'},
+    copy:{zh:'复制',en:'copy'}, copied:{zh:'已复制',en:'copied'}, src:{zh:'出处',en:'Source'}, colab:{zh:'在 Colab 中打开本模块的练习',en:"Open this module's exercises in Colab"},
     nav_how:{zh:'用法',en:'How to use'}, nav_map:{zh:'领域地图',en:'Landscape'}, nav_path:{zh:'学习路线',en:'Path'}, nav_papers:{zh:'论文时间线',en:'Papers'}, nav_projects:{zh:'项目阶梯',en:'Projects'}, nav_research:{zh:'科研入门',en:'Research'}, nav_check:{zh:'自检',en:'Checklist'},
     how_h:{zh:'怎么用这张地图',en:'How to use this map'},
     how_p1:{zh:'这不是一份要从头读到尾的清单。先看领域地图找到自己的位置，再按阶段推进；每个模块分了解、掌握、深入三层，标了「必读」的资源构成约 150 小时的核心路径。',en:'This is not a list to read end to end. Find your position on the landscape first, then move through the stages; each module has intro, core and deep tiers, and the resources marked "must" form a core path of roughly 150 hours.'},
@@ -321,7 +407,7 @@ section.sec{padding-top:56px}
     how_p4:{zh:'所有链接在 2026 年 9 月逐条访问核验。资源会过时，欢迎通过 GitHub 提交更正与补充。',en:'Every link was fetched and verified in September 2026. Resources go stale; corrections and additions via GitHub are welcome.'},
     map_h:{zh:'领域地图',en:'The landscape'},
     path_h:{zh:'学习路线',en:'The learning path'},
-    path_p:{zh:'七个阶段，每个模块含「为什么重要」「要能说清楚的概念」「自检问题」、三层资源与动手任务。前沿模块另附开放问题。',en:'Seven stages. Each module has why it matters, the concepts to be able to explain, self-check questions, three tiers of resources and a hands-on task. Frontier modules add open problems.'},
+    path_p:{zh:'七个阶段，每个模块含「为什么重要」「要能说清楚的概念」「自检问题」、三层资源与动手任务。前沿模块另附开放问题。阶段 1 的四个模块已经加入讲解、推导和带自动检查的练习，点开模块中的“讲解与练习”即可看到，其余阶段将分批补充。',en:'Seven stages. Each module has why it matters, the concepts to be able to explain, self-check questions, three tiers of resources and a hands-on task. Frontier modules add open problems. The four modules of stage 1 now include explanations, derivations and automatically checked exercises under Explanation and exercises, and the other stages will follow in batches.'},
     filter:{zh:'筛选',en:'Filter'}, f_must:{zh:'只看必读',en:'Must-read only'}, f_zh:{zh:'中文资源',en:'Chinese-language'}, f_hide:{zh:'隐藏已完成',en:'Hide done'},
     lv_intro:{zh:'了解',en:'Intro'}, lv_core:{zh:'掌握',en:'Core'}, lv_deep:{zh:'深入',en:'Deep'},
     t_official:{zh:'官方文档',en:'Docs'}, t_course:{zh:'课程',en:'Courses'}, t_video:{zh:'视频',en:'Videos'}, t_blog:{zh:'博客',en:'Blogs'}, t_paper:{zh:'论文',en:'Papers'}, t_code:{zh:'代码',en:'Code'}, t_book:{zh:'书',en:'Books'},
@@ -354,6 +440,49 @@ section.sec{padding-top:56px}
   const idOf=u=>'r_'+u.replace(/[^a-z0-9]/gi,'_').slice(-80);
   const resByTopic={}; D.resources.forEach(r=>(resByTopic[r.topic]=resByTopic[r.topic]||[]).push(r));
 
+  const EX=D.exercises||{}, GL={}; (D.glossary||[]).forEach(g=>{GL[g.term.en]=g;});
+  const gid=n=>'g-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  function md(s){return esc(s).split(/\n\n+/).map(p=>'<p>'+p.replace(/\n/g,'<br>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')+'</p>').join('');}
+  const inl=s=>md(s).replace(/^<p>|<\/p>$/g,'');
+  function py(src){
+    const re=/(#[^\n]*)|("""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(def|class|return|import|from|as|for|in|if|else|elif|while|not|and|or|is|None|True|False|lambda|with|try|except|finally|raise|assert|pass|self)\b/g;
+    let out='',last=0,m;
+    while((m=re.exec(src))){out+=esc(src.slice(last,m.index));
+      if(m[1]) out+='<span class="c'+(/TODO/.test(m[1])?' todo':'')+'">'+esc(m[1])+'</span>';
+      else if(m[2]) out+='<span class="s">'+esc(m[2])+'</span>'; else out+='<span class="k">'+m[3]+'</span>';
+      last=re.lastIndex;}
+    return out+esc(src.slice(last));
+  }
+  const kOut=()=>window.__katexCss?'htmlAndMathml':'mathml';
+  function typeset(el){
+    if(!window.katex||!el) return;
+    el.querySelectorAll('[data-tex]').forEach(n=>{try{katex.render(n.getAttribute('data-tex'),n,{displayMode:true,throwOnError:false,output:kOut()});}catch(e){n.textContent=n.getAttribute('data-tex');} n.removeAttribute('data-tex');});
+    if(window.renderMathInElement) renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,output:kOut(),ignoredTags:['script','noscript','style','textarea','pre','code']});
+  }
+  function lessonHTML(k,m){
+    const u=x=>esc(T(UI[x])); const xs=(m.exercises||[]).map(id=>Object.assign({id},EX[id]));
+    let h='<details class="lesson" data-lesson="'+k+'"'+(state.open&&state.open[k]?' open':'')+'><summary>'+u('l_open')+'<span class="meta">'+xs.length+' '+u('l_ex')+(m.minutes?' · '+m.minutes+' '+u('l_min'):'')+'</span></summary><div class="lbody">';
+    if(m.plain) h+='<div class="mwhy"><b>'+u('m_plain')+'</b>'+md(T(m.plain))+'</div>';
+    if(m.terms&&m.terms.length) h+='<div class="terms"><b>'+u('m_terms')+'</b>'+m.terms.map(n=>{const g=GL[n]; return g?'<a href="#'+gid(n)+'" title="'+esc(T(g.def))+'">'+esc(T(g.term))+'</a>':'';}).join('')+'</div>';
+    h+='<div class="blk"><h5>'+u('b_explain')+'</h5><div class="prose">'+m.explain.map(p=>md(T(p))).join('')+'</div>';
+    if(m.figure) h+='<figure><div class="frame">'+(D.figures[m.figure.file]||'')+'</div><figcaption>'+inl(T(m.figure.caption))+'</figcaption></figure>';
+    h+='</div>';
+    if(m.derivations&&m.derivations.length) h+='<div class="blk"><h5>'+u('b_deriv')+'</h5>'+m.derivations.map((d,i)=>'<details class="deriv"'+(i===0?' open':'')+'><summary>'+esc(T(d.title))+'</summary><ol>'+d.steps.map(s=>'<li><div><div class="tex" data-tex="'+esc(s.tex)+'"></div><p class="note">'+inl(T(s.note))+'</p></div></li>').join('')+'</ol>'+(d.source?'<div class="src">'+u('src')+' · <a href="'+esc(d.source.url)+'" target="_blank" rel="noopener">'+esc(d.source.text)+'</a></div>':'')+'</details>').join('')+'</div>';
+    h+='<div class="blk"><h5>'+u('b_ex')+'</h5><a class="colab" href="'+esc(D.site.colab_base+m.notebook)+'" target="_blank" rel="noopener">▶ '+u('colab')+'</a><p class="runline">python scripts/run_tests.py '+xs.filter(e=>e.kind==='code').map(e=>e.id).join(' ')+'</p>'+xs.map((e,i)=>{
+      let x='<div class="ex" id="ex-'+e.id+'"><div class="ex-h"><span class="tag '+(e.kind==='code'?'acc':'pin')+'">'+u('k_'+e.kind)+'</span><h6>'+(i+1)+'. '+esc(T(e.title))+'</h6><span class="tag" style="border:0">'+u('level')+' '+'●'.repeat(e.level)+'○'.repeat(3-e.level)+' · '+e.minutes+' '+u('l_min')+'</span>'+(e.network?'<span class="tag">'+u('net')+'</span>':'')+'<label class="exdone"><input type="checkbox" data-final="ex_'+e.id+'">'+u('done')+'</label></div>';
+      if(e.requires) x+='<p class="runline">'+u('needs')+' '+e.requires.map(r=>'<a href="#ex-'+r+'">'+esc(T(EX[r].title))+'</a>').join(', ')+'</p>';
+      x+='<div class="prompt">'+md(T(e.prompt))+'</div>';
+      if(e.kind==='code'){
+        x+='<div class="codewrap"><div class="lab"><span>'+u('starter')+'</span><button class="copy" data-copy="starter:'+e.id+'">'+u('copy')+'</button></div><pre>'+py(e.starter)+'</pre></div>';
+        x+='<details class="fold"><summary>'+u('tests')+'</summary><div><div class="codewrap"><div class="lab"><span>tests.py</span><button class="copy" data-copy="tests:'+e.id+'">'+u('copy')+'</button></div><pre>'+py(e.tests)+'</pre></div></div></details>';
+      }
+      x+=e.hints.map((hh,j)=>'<details class="fold hint"><summary>'+u('hint')+' '+(j+1)+'</summary><div>'+md(T(hh))+'</div></details>').join('');
+      x+='<details class="fold sol"><summary>'+u('solution')+'</summary><div>'+(e.kind==='code'?'<div class="codewrap"><div class="lab"><span>solution.py</span><button class="copy" data-copy="solution:'+e.id+'">'+u('copy')+'</button></div><pre>'+py(e.solution)+'</pre></div>':md(T(e.solution)))+'</div></details></div>';
+      return x;}).join('')+'</div>';
+    h+='<div class="blk"><h5>'+u('b_faq')+'</h5>'+m.faq.map(f=>'<div class="faq"><h6>'+esc(T(f.q))+'</h6>'+md(T(f.a))+'</div>').join('')+'</div>';
+    return h+'</div></details>';
+  }
+
   function render(){
     document.documentElement.lang = L()==='zh'?'zh-CN':'en';
     document.documentElement.dataset.lang=L();
@@ -372,8 +501,9 @@ section.sec{padding-top:56px}
       s.modules.forEach(k=>{
         const m=D.modules[k]; const rs=resByTopic[k]||[];
         html+=`<article class="module" id="${k}" data-mod="${k}" data-track="${m.track}">
-          <div class="mod-h"><h4>${esc(T(m.title))}</h4><span class="en">${esc(L()==='zh'?m.title.en:m.title.zh)}</span>${m.track!=='both'?`<span class="tr ${m.track}">${esc(T(UI.trk[m.track]))}</span>`:''}<span class="mp" data-modprog="${k}"></span></div>
+          <div class="mod-h"><h4>${m.num?`<span class="mnum">${m.num}</span>`:''}${esc(T(m.title))}</h4><span class="en">${esc(L()==='zh'?m.title.en:m.title.zh)}</span>${m.track!=='both'?`<span class="tr ${m.track}">${esc(T(UI.trk[m.track]))}</span>`:''}<span class="mp" data-modprog="${k}"></span></div>
           <p class="why">${esc(T(m.why))}</p>
+          ${m.explain?lessonHTML(k,m):''}
           <div class="cols"><div class="box"><h5>${esc(T(UI.concepts))}</h5><ul>${m.concepts.map(c=>`<li>${esc(T(c))}</li>`).join('')}</ul></div>
           <div class="box q"><h5>${esc(T(UI.questions))}</h5><ul>${m.questions.map(c=>`<li>${esc(T(c))}</li>`).join('')}</ul></div></div>
           ${m.open?`<div class="open"><h5>${esc(T(UI.open))}</h5><ul>${m.open.map(c=>`<li>${esc(T(c))}</li>`).join('')}</ul></div>`:''}`;
@@ -402,6 +532,8 @@ section.sec{padding-top:56px}
     document.getElementById('ladder').innerHTML=D.projects.map(p=>`<div class="rung"><span class="lv">${esc(T(p.level))}</span><h4>${esc(T(p.name))}</h4><p>${esc(T(p.desc))}</p><p class="learn">${esc(T(UI.learn))}: ${esc(T(p.learn))}</p><div class="links">${p.mods.map(k=>`<a href="#${k}">${esc(T(D.modules[k].title))}</a>`).join('')}</div></div>`).join('');
     document.getElementById('steps').innerHTML=D.research_path.map(s=>`<li>${esc(T(s))}</li>`).join('');
     document.getElementById('checklist').innerHTML='<ul>'+D.checklist.map((c,i)=>`<li><input type="checkbox" id="c_${i}" data-final="c_${i}"><label for="c_${i}">${esc(T(c))}</label></li>`).join('')+'</ul>';
+    document.getElementById('gloss').innerHTML=(D.glossary||[]).slice().sort((a,b)=>a.term.en.localeCompare(b.term.en)).map(g=>`<div class="gt" id="${gid(g.term.en)}"><b>${esc(T(g.term))}</b><span class="alt">${esc(L()==='zh'?g.term.en:g.term.zh)}</span><p>${esc(T(g.def))}</p>${g.module?`<a class="to" href="#${g.module}">→ ${esc(T(D.modules[g.module].title))}</a>`:''}</div>`).join('');
+    typeset(document.getElementById('stages'));
     document.getElementById('sMods').textContent=Object.keys(D.modules).length;
     document.getElementById('sRes').textContent=D.resources.length;
     document.getElementById('sPapers').textContent=D.papers.length;
@@ -445,8 +577,13 @@ section.sec{padding-top:56px}
   document.getElementById('trackSel').addEventListener('click',e=>{const b=e.target.closest('.track'); if(!b) return; state.track=b.dataset.track; save(); refresh();});
   document.getElementById('areaCtl').addEventListener('click',e=>{const b=e.target.closest('.chip'); if(!b) return; state.area=b.dataset.area; save(); refresh();});
   document.getElementById('langSeg').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; state.lang=b.dataset.lang; save(); render();});
+  document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]'); if(!c) return; const [what,id]=c.dataset.copy.split(':'); try{navigator.clipboard.writeText(EX[id][what]).then(()=>{c.textContent=T(UI.copied); setTimeout(()=>{c.textContent=T(UI.copy);},1400);},()=>{});}catch(err){}});
+  document.addEventListener('toggle',e=>{const d=e.target; if(!d.matches||!d.matches('details.lesson')) return; state.open=state.open||{}; if(d.open) state.open[d.dataset.lesson]=1; else delete state.open[d.dataset.lesson]; save();},true);
   render();
+  window.addEventListener('load',()=>typeset(document.getElementById('stages')));
 })();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 </body>
 </html>

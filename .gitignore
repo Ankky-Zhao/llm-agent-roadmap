@@ -2,3 +2,6 @@ __pycache__/
 _site/
 .DS_Store
 link_report.md
+
+Claude outputs/
+_to_delete/

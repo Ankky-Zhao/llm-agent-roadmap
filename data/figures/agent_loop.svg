@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 290" role="img">
+<defs><marker id="al-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-muted"/></marker></defs>
+<g font-size="14" text-anchor="middle">
+<rect x="20" y="40" width="130" height="56" rx="8" class="f-surface s-line" stroke-width="1.5"/>
+<text x="85" y="64" class="f-ink" data-l="zh">用户任务</text><text x="85" y="64" class="f-ink" data-l="en">User task</text>
+<text x="85" y="83" class="f-muted" font-size="12" data-l="zh">放入历史</text><text x="85" y="83" class="f-muted" font-size="12" data-l="en">into the history</text>
+<rect x="210" y="40" width="150" height="56" rx="8" class="f-soft s-accent" stroke-width="1.5"/>
+<text x="285" y="64" class="f-ink" font-weight="600" data-l="zh">模型</text><text x="285" y="64" class="f-ink" font-weight="600" data-l="en">Model</text>
+<text x="285" y="83" class="f-muted" font-size="12" data-l="zh">读入完整的历史</text><text x="285" y="83" class="f-muted" font-size="12" data-l="en">reads the full history</text>
+<path d="M440 28 L520 68 L440 108 L360 68 Z" transform="translate(40 0)" class="f-surface s-line" stroke-width="1.5"/>
+<text x="480" y="73" class="f-ink" font-size="13" data-l="zh">有工具调用？</text><text x="480" y="73" class="f-ink" font-size="13" data-l="en">Tool calls?</text>
+<rect x="610" y="40" width="130" height="56" rx="8" class="f-pinsoft s-pin" stroke-width="1.5"/>
+<text x="675" y="73" class="f-ink" data-l="zh">最终回答</text><text x="675" y="73" class="f-ink" data-l="en">Final answer</text>
+<rect x="405" y="190" width="150" height="56" rx="8" class="f-surface s-line" stroke-width="1.5"/>
+<text x="480" y="214" class="f-ink" data-l="zh">执行工具</text><text x="480" y="214" class="f-ink" data-l="en">Execute tools</text>
+<text x="480" y="233" class="f-muted" font-size="12" data-l="zh">出错时返回错误信息</text><text x="480" y="233" class="f-muted" font-size="12" data-l="en">errors become results</text>
+<rect x="210" y="190" width="150" height="56" rx="8" class="f-surface s-line" stroke-width="1.5"/>
+<text x="285" y="214" class="f-ink" data-l="zh">追加工具结果</text><text x="285" y="214" class="f-ink" data-l="en">Append results</text>
+<text x="285" y="233" class="f-muted" font-size="12" data-l="zh">历史变长</text><text x="285" y="233" class="f-muted" font-size="12" data-l="en">the history grows</text>
+</g>
+<g fill="none" class="s-muted" stroke-width="1.5" marker-end="url(#al-a)">
+<path d="M150 68H206"/><path d="M360 68H396"/><path d="M560 68H606"/><path d="M480 108V186"/><path d="M405 218H364"/><path d="M285 190V100"/>
+</g>
+<g font-size="12.5" class="f-muted">
+<text x="575" y="60" data-l="zh">否</text><text x="572" y="60" data-l="en">no</text>
+<text x="490" y="150" data-l="zh">是</text><text x="490" y="150" data-l="en">yes</text>
+<text x="296" y="150" data-l="zh">下一轮</text><text x="296" y="150" data-l="en">next turn</text>
+</g>
+</svg>

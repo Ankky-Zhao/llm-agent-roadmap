@@ -1,0 +1,28 @@
+{
+ "module": "tool_calling",
+ "kind": "code",
+ "level": 2,
+ "minutes": 35,
+ "title": {
+  "zh": "手写对话模板",
+  "en": "A chat template by hand"
+ },
+ "prompt": {
+  "zh": "模型接收的是一整段文本，消息列表和工具描述都要先由对话模板拼成这段文本。实现 `render_chatml(messages, tools=None)`，复现 Qwen2.5 的模板。每条消息写成 `<|im_start|>角色\\n内容<|im_end|>\\n`，末尾加上 `<|im_start|>assistant\\n` 让模型开始回答。有工具时，工具描述接在系统消息之后，助手的工具调用写成 `<tool_call>` 块，工具结果以 user 角色放在 `<tool_response>` 块中。测试里的期望文本取自 Qwen2.5-0.5B-Instruct 的官方模板输出。",
+  "en": "A model receives one piece of text, and the chat template first assembles the message list and the tool descriptions into it. Implement `render_chatml(messages, tools=None)` to reproduce the template of Qwen2.5. Every message becomes `<|im_start|>role\\ncontent<|im_end|>\\n`, and `<|im_start|>assistant\\n` is appended so that the model starts to answer. With tools, the descriptions follow the system message, a tool call of the assistant is written as a `<tool_call>` block, and a tool result is placed under the user role inside a `<tool_response>` block. The expected texts in the tests are taken from the output of the official template of Qwen2.5-0.5B-Instruct."
+ },
+ "hints": [
+  {
+   "zh": "先只处理没有工具的情形并通过第一个断言，再加工具。框架里已经给出了工具说明的固定文字 `TOOLS_HEAD` 和 `TOOLS_TAIL`。",
+   "en": "Handle the case without tools first and pass the first assertion, then add tools. The fixed wording around the tool list is given in the starter as `TOOLS_HEAD` and `TOOLS_TAIL`."
+  },
+  {
+   "zh": "每个工具用 `json.dumps(tool)` 写成一行。助手的工具调用写成 `<tool_call>\\n{\"name\": ..., \"arguments\": ...}\\n</tool_call>`，同样用 `json.dumps`。",
+   "en": "Each tool is one line written with `json.dumps(tool)`. A tool call of the assistant is `<tool_call>\\n{\"name\": ..., \"arguments\": ...}\\n</tool_call>`, again with `json.dumps`."
+  },
+  {
+   "zh": "role 为 tool 的消息在文本中使用 user 角色，内容是 `<tool_response>\\n结果\\n</tool_response>`。",
+   "en": "A message with role tool uses the user role in the text, with content `<tool_response>\\nresult\\n</tool_response>`."
+  }
+ ]
+}

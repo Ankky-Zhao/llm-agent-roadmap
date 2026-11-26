@@ -30,13 +30,14 @@
     "en": "Weeks 3–5"
    },
    "note": {
-    "zh": "先不用框架，亲手写一个 agent 循环。这一阶段结束时应能解释 workflow 与 agent 的区别，并有一个能调用工具的小程序。",
-    "en": "Write an agent loop by hand before touching any framework. By the end you can explain workflows versus agents and have a small tool-using program."
+    "zh": "不使用框架，从模型读写的文本出发，依次实现工具调用的格式、agent 循环、输出的校验与重试，以及常见的设计模式。这一阶段的四个模块都配有讲解和带自动检查的练习，练习只需要 Python 标准库。",
+    "en": "Without a framework and starting from the text that a model reads and writes, this stage implements the format of tool calls, the agent loop, validation and retries of outputs, and the common design patterns in turn. All four modules come with explanations and automatically checked exercises that need the Python standard library only."
    },
    "modules": [
+    "tool_calling",
     "agent_from_scratch",
-    "agent_patterns",
-    "tool_calling"
+    "structured_output",
+    "agent_patterns"
    ]
   },
   {
@@ -231,13 +232,13 @@
   },
   "agent_from_scratch": {
    "title": {
-    "zh": "从零写一个 Agent",
-    "en": "An agent from scratch"
+    "zh": "Agent 循环",
+    "en": "The agent loop"
    },
    "track": "both",
    "why": {
-    "zh": "一个 agent 循环只有几十行：调用模型、解析工具调用、执行、把结果放回上下文、重复。先手写一遍，之后所有框架都只是这个循环的封装。",
-    "en": "An agent loop is a few dozen lines: call the model, parse tool calls, execute, append results, repeat. Write it once by hand; every framework afterwards is a wrapper around this loop."
+    "zh": "一个 agent 的核心是一个几十行的循环，即调用模型、解析工具调用、执行、把结果放回上下文，然后重复。亲手写一遍之后，各种框架都可以看作这个循环加上不同的封装，循环的停止条件、出错处理和成本增长方式也会变得具体。",
+    "en": "The core of an agent is a loop of a few dozen lines that calls the model, parses the tool calls, executes them, puts the results back into the context and repeats. After writing it once by hand, the various frameworks can be seen as this loop with different wrapping, and its stop conditions, error handling and cost growth become concrete."
    },
    "concepts": [
     {
@@ -272,36 +273,165 @@
     }
    ],
    "task": {
-    "zh": "不用任何框架，写一个能读写文件、运行 shell 命令的 agent，让它修一个你故意埋的 bug。",
-    "en": "Without a framework, write an agent that reads and writes files and runs shell commands; have it fix a bug you planted."
-   }
+    "zh": "完成上面的练习后，把假模型换成真实的模型。给循环接上读文件、写文件和运行 shell 命令三个工具，让它修复一个事先埋下的 bug，并记录它用了几轮、累计读入多少 token。",
+    "en": "After the exercises above, replace the stand-in with a real model. Connect three tools to the loop for reading files, writing files and running shell commands, have it fix a bug planted beforehand, and record how many turns it took and how many tokens it read in total."
+   },
+   "num": "1.2",
+   "minutes": 150,
+   "plain": {
+    "zh": "设想一位厨师按一张订单做菜。厨师每做完一步都会看一眼结果，尝一下咸淡，再决定下一步，直到认为菜可以上桌。agent 循环就是这个“做一步、看结果、再决定”的过程。模型相当于厨师的判断，工具相当于厨房里的器具，历史记录相当于厨师对已经做过哪些步骤的记忆。差别在于模型没有记忆，每一步之前都要把到目前为止的全部记录重新读一遍，这也是任务越长成本增长越快的原因。",
+    "en": "Picture a cook working from an order. After every step the cook looks at the result, tastes it and decides what to do next, until the dish is judged ready. The agent loop is this process of acting, observing and deciding again. The model corresponds to the judgement of the cook, the tools to the utensils of the kitchen, and the history to the cook remembering which steps have been done. The difference is that a model has no memory, so before every step it rereads the whole record so far, which is also why the cost grows faster the longer the task."
+   },
+   "terms": [
+    "agent loop",
+    "ReAct",
+    "observation",
+    "stop condition",
+    "context window",
+    "prompt caching"
+   ],
+   "explain": [
+    {
+     "zh": "**循环的四个步骤。** 把用户的任务放入消息历史之后，循环重复以下过程。把完整的历史交给模型，得到一条助手消息。如果消息中没有工具调用，它就是最终回答，循环结束。如果有，逐个执行这些调用，把每个结果作为一条工具消息追加到历史中，再回到开头。Anthropic 在 Building Effective Agents 一文中的说法是，agent 通常就是在循环中依据环境反馈使用工具的模型。练习 1 实现这个循环。",
+     "en": "**The four steps of the loop.** After the task of the user is placed in the message history, the loop repeats the following. The complete history is given to the model, which returns an assistant message. If the message has no tool calls, it is the final answer and the loop ends. If it has, the calls are executed one by one, each result is appended to the history as a tool message, and the loop returns to the start. In the article Building Effective Agents, Anthropic describes agents as typically being models that use tools in a loop, guided by feedback from the environment. Exercise 1 implements the loop."
+    },
+    {
+     "zh": "**与 ReAct 的关系。** ReAct（Yao 等，2022）让模型交替地写出推理和行动，行动的结果作为观察返回，推理用来根据观察调整下一步。今天的工具调用循环沿用了这个结构，推理体现为助手消息中的文字或模型的思考过程，行动是工具调用，观察是工具结果。区别主要在形式上，早期的做法靠提示词约定文本格式并用字符串匹配来解析，现在的模型经过专门的微调，格式由对话模板规定。",
+     "en": "**The relation to ReAct.** ReAct (Yao et al., 2022) has a model alternate between writing reasoning and taking actions. The result of an action comes back as an observation, and the reasoning serves to adjust the next step in light of it. The tool-calling loop of today keeps this structure. Reasoning appears as the text of the assistant message or as the thinking of the model, an action is a tool call and an observation is a tool result. The difference is mainly one of form. Early implementations agreed on a text format through the prompt and parsed it by string matching, whereas current models are fine-tuned for the purpose and the format is fixed by the chat template."
+    },
+    {
+     "zh": "**停止条件。** 循环需要至少两个停止条件。模型不再调用工具时正常结束。达到最大轮数时强制结束，因为模型可能反复调用同一个工具而没有进展。实际系统中还会加上 token 或费用的上限、总时间的上限，以及需要人确认的操作出现时的暂停。强制结束时应当明确地返回“未完成”，不应把最后一条消息当作答案，练习 1 在这种情况下返回 `None`。",
+     "en": "**Stop conditions.** The loop needs at least two stop conditions. It ends normally when the model stops calling tools. It is ended by force when a maximum number of turns is reached, since a model may call the same tool repeatedly without making progress. Real systems add limits on tokens or cost, a limit on total time, and a pause when an operation that needs human confirmation comes up. A forced end should return an explicit unfinished state and should not pass off the last message as the answer. Exercise 1 returns `None` in this case."
+    },
+    {
+     "zh": "**把错误交还给模型。** 工具不存在或执行时抛出异常，是循环中的正常情况。合适的处理是把错误信息作为工具结果写回历史，让模型看到并决定下一步，例如改正参数后重试或换一个工具。让异常直接终止程序，等于放弃了模型自我纠正的机会。错误信息应当具体，“除数为零”比“执行失败”有用得多。需要注意的是，错误信息也会进入上下文，不应包含密钥或内部路径这类不该让模型看到的内容。",
+     "en": "**Handing errors back to the model.** A tool that does not exist or raises during execution is a normal case in the loop. The appropriate handling is to write the error message back into the history as the tool result, so that the model sees it and decides the next step, for example retrying with corrected arguments or switching to another tool. Letting the exception terminate the program gives up the chance for the model to correct itself. The error message should be specific. Division by zero is far more useful than execution failed. It should be kept in mind that error messages enter the context as well and should not contain keys, internal paths or other content the model is not meant to see."
+    },
+    {
+     "zh": "**历史不断变长。** 模型没有跨调用的记忆，每一轮都要读入完整的历史，而历史每一轮都在增长。下面的推导说明，累计读入的 token 数随轮数按平方增长。这带来两个问题。成本上，长任务的费用主要花在重复读取历史上，提示缓存可以把这部分降低到原来的一小部分。容量上，历史最终会超过上下文窗口，需要裁剪或压缩，练习 2 实现一种以“轮”为单位的裁剪。上下文的管理在阶段 2 中有单独的模块。",
+     "en": "**The history keeps growing.** A model has no memory across calls, so every turn reads the complete history, and the history grows with every turn. The derivation below shows that the cumulative number of tokens read grows quadratically with the number of turns. Two problems follow. In cost, most of the expense of a long task goes into rereading the history, and prompt caching can reduce this part to a small fraction. In capacity, the history eventually exceeds the context window and has to be trimmed or compacted, and exercise 2 implements trimming by whole turns. Context management has a module of its own in stage 2."
+    }
+   ],
+   "figure": {
+    "file": "agent_loop.svg",
+    "caption": {
+     "zh": "Agent 循环。模型每一轮读入完整的历史。有工具调用时执行并把结果追加到历史，没有时把内容作为最终回答返回。达到最大轮数时强制结束。",
+     "en": "The agent loop. In every turn the model reads the complete history. Tool calls are executed and their results appended to the history, and a message without tool calls is returned as the final answer. The loop is ended by force at the maximum number of turns."
+    }
+   },
+   "derivations": [
+    {
+     "title": {
+      "zh": "累计输入随轮数按平方增长",
+      "en": "Cumulative input grows quadratically with the number of turns"
+     },
+     "steps": [
+      {
+       "tex": "x_t = S + (t-1)\\,d",
+       "note": {
+        "zh": "第 $t$ 轮的输入 token 数。$S$ 是系统提示词与工具描述的长度，$d$ 是每一轮新增到历史中的长度，这里假设它是常数。",
+        "en": "The number of input tokens in turn $t$. $S$ is the length of the system prompt with the tool descriptions and $d$ is the length added to the history per turn, assumed constant here."
+       }
+      },
+      {
+       "tex": "X_n = \\sum_{t=1}^{n} x_t = nS + d\\,\\frac{n(n-1)}{2}",
+       "note": {
+        "zh": "对 $n$ 轮求和，得到一个等差数列的和。第二项随 $n$ 按平方增长。",
+        "en": "Summing over $n$ turns gives an arithmetic series. The second term grows with the square of $n$."
+       }
+      },
+      {
+       "tex": "X_{20} = 20\\times 2000 + 700\\times 190 = 173000",
+       "note": {
+        "zh": "取 $S=2000$、$d=700$、$n=20$ 的示例。新增内容一共只有 $19\\times700=13300$ 个 token，累计读入却是 173000，其中 133000 来自对历史的重复读取。",
+        "en": "An example with $S=2000$, $d=700$, $n=20$. The new content amounts to $19\\times700=13300$ tokens only, yet 173000 are read in total, of which 133000 come from rereading the history."
+       }
+      },
+      {
+       "tex": "C_n = wS + r\\Big[(n-1)S + d\\,\\frac{(n-1)(n-2)}{2}\\Big] + w\\,(n-1)\\,d",
+       "note": {
+        "zh": "使用提示缓存时的费用，以常规输入价下的 token 数为单位。上一轮读过的前缀按 $r$ 倍价格读取，新增部分按 $w$ 倍价格写入缓存。",
+        "en": "The cost with prompt caching, in units of tokens at the regular input price. The prefix read in the previous turn is read at $r$ times the price and the new part is written to the cache at $w$ times the price."
+       }
+      },
+      {
+       "tex": "C_{20} = 2500 + 0.1\\times157700 + 1.25\\times13300 = 34895 \\approx 0.20\\,X_{20}",
+       "note": {
+        "zh": "取 $r=0.1$、$w=1.25$，即 Anthropic 文档中 5 分钟缓存的读取与写入倍率（核对于 2026-11-26，个别型号的读取倍率更低）。费用降到约五分之一，前提是每一轮都命中缓存。",
+        "en": "With $r=0.1$ and $w=1.25$, the read and write multipliers of the 5-minute cache in the documentation of Anthropic (checked on 2026-11-26, with lower read multipliers for some models). The cost falls to about one fifth, provided that every turn hits the cache."
+       }
+      }
+     ],
+     "source": {
+      "text": "Anthropic · Prompt caching",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+     }
+    }
+   ],
+   "exercises": [
+    "a12_loop",
+    "a12_trim",
+    "a12_derive"
+   ],
+   "faq": [
+    {
+     "q": {
+      "zh": "模型反复调用同一个工具、停不下来，怎么办？",
+      "en": "What if the model keeps calling the same tool and does not stop?"
+     },
+     "a": {
+      "zh": "先设置最大轮数作为保底。在此之上，可以检测重复，例如连续几次出现名称和参数完全相同的调用时，在工具结果中加入一句提示，说明这个调用已经执行过并给出了相同的结果，请换一种做法或直接回答。出现这种情况的常见原因是工具结果没有提供模型需要的信息，或错误信息过于笼统，模型不知道应当怎样调整，所以改进工具的返回内容往往比加限制更有效。",
+      "en": "Set a maximum number of turns as the safety net first. Beyond that, repetition can be detected. When calls with identical name and arguments occur several times in a row, a remark can be added to the tool result saying that the call was already executed with the same result and asking for another approach or a direct answer. A common cause is a tool result that lacks the information the model needs, or an error message too vague for the model to know how to adjust, so improving what the tool returns is often more effective than adding limits."
+     }
+    },
+    {
+     "q": {
+      "zh": "为什么不把历史保存在模型那一侧，每次只发送新内容？",
+      "en": "Why not keep the history on the model side and send the new content alone?"
+     },
+     "a": {
+      "zh": "模型的一次调用是无状态的，它的输出只取决于这一次送入的全部 token。一些 API 提供了由服务端保存对话的接口，开发者只需发送新消息，但服务端在内部仍然要把完整的历史交给模型，计算量没有减少。真正减少重复计算的是缓存。服务端保存了前缀对应的中间计算结果（KV cache），前缀不变时可以直接复用，这也是提示缓存要求前缀逐字相同的原因。KV cache 的原理见大模型机制学习路线的 5.2。",
+      "en": "A single call of a model is stateless, and its output depends on all the tokens passed in that call alone. Some APIs offer an interface in which the server stores the conversation and the developer sends the new messages only, yet internally the server still hands the complete history to the model, and the amount of computation does not shrink. What does reduce repeated computation is caching. The server keeps the intermediate results computed for a prefix (the KV cache) and reuses them when the prefix is unchanged, which is also why prompt caching requires the prefix to be identical character for character. The principle of the KV cache is covered in module 5.2 of the LLM Mechanism Roadmap."
+     }
+    },
+    {
+     "q": {
+      "zh": "裁剪历史时为什么不能只删掉最旧的几条消息？",
+      "en": "Why can trimming not simply delete the oldest few messages?"
+     },
+     "a": {
+      "zh": "有两个原因。工具调用和它的结果是成对的，只删掉其中之一会留下一条没有对应调用的结果，或一个没有结果的调用，一些 API 会直接拒绝这样的历史，模型也容易因此困惑。另外，最早的用户消息通常包含任务本身，删掉之后模型会忘记自己在做什么。所以练习 2 保留开头的系统消息和第一条用户消息，其余部分按整轮取舍。更进一步的做法是把被丢弃的部分先总结成一段摘要再放回历史，这属于阶段 2 的内容。",
+      "en": "There are two reasons. A tool call and its result form a pair. Deleting one of them leaves a result without a call or a call without a result, some APIs reject such a history outright, and the model is easily confused by it. In addition, the earliest user message usually contains the task itself, and without it the model forgets what it is doing. Exercise 2 therefore keeps the leading system message and the first user message and keeps or drops the rest by whole turns. A further step is to summarize the dropped part and put the summary back into the history, which belongs to stage 2."
+     }
+    }
+   ]
   },
   "agent_patterns": {
    "title": {
-    "zh": "Agent 设计模式",
-    "en": "Agent design patterns"
+    "zh": "工作流与 agent 的设计模式",
+    "en": "Design patterns: workflows and agents"
    },
    "track": "both",
    "why": {
-    "zh": "路由、并行、编排者与执行者、评估者与优化者、反思。掌握这几个模式就能读懂大多数论文和产品的架构图，也能判断一个系统是否过度设计。",
-    "en": "Routing, parallelisation, orchestrator-worker, evaluator-optimiser, reflection. With these you can read most architecture diagrams in papers and products and spot over-engineering."
+    "zh": "多数实际系统不是一个自由运行的循环，而是几种固定模式的组合。认识提示链、路由、并行、编排者与执行者、评估者与优化者这几种模式，就能读懂大部分架构图，也能判断一个任务是否真的需要自主的 agent。",
+    "en": "Most real systems are not one freely running loop but a combination of a few fixed patterns. Knowing prompt chaining, routing, parallelization, orchestrator-workers and evaluator-optimizer makes most architecture diagrams readable and allows one to judge whether a task needs an autonomous agent at all."
    },
    "concepts": [
     {
-     "zh": "Anthropic 的 workflow 与 agent 分类",
-     "en": "Anthropic's workflow versus agent taxonomy"
+     "zh": "workflow 与 agent 的区别在于谁决定流程",
+     "en": "Workflows and agents differ in who decides the flow"
     },
     {
-     "zh": "ReAct、plan-and-execute、reflection 各自适合什么",
-     "en": "When ReAct, plan-and-execute and reflection each fit"
+     "zh": "五种工作流模式各自适合的任务",
+     "en": "The tasks each of the five workflow patterns fits"
     },
     {
-     "zh": "上下文工程：上下文是稀缺资源",
-     "en": "Context engineering: context as a scarce resource"
+     "zh": "多步任务的成功率随步数下降",
+     "en": "The success rate of multi-step tasks falls with the number of steps"
     },
     {
-     "zh": "工具描述的写法影响 agent 表现",
-     "en": "Tool descriptions shape agent behaviour"
+     "zh": "评估标准要具体到可以检查",
+     "en": "Evaluation criteria have to be specific enough to check"
     }
    ],
    "questions": [
@@ -321,33 +451,151 @@
    "task": {
     "zh": "把你的手写 agent 改成两种模式（路由 + 评估者优化者），在同一组 10 个任务上比较成本和成功率。",
     "en": "Refactor your hand-written agent into two patterns (routing plus evaluator-optimiser) and compare cost and success on the same 10 tasks."
-   }
+   },
+   "num": "1.4",
+   "minutes": 120,
+   "plain": {
+    "zh": "可以用餐厅的两种做法来比较。一种是流水线，点单、备料、烹饪、装盘各有固定的岗位和顺序，每一步的输入输出都清楚，出了问题容易找到是哪一步。另一种是把整张订单交给一位主厨，由主厨自己决定先做什么、用什么工具、是否返工。流水线对应工作流，流程写在代码里。主厨对应 agent，流程由模型决定。菜单固定的快餐店用流水线更稳更便宜，只有在每桌的要求都不一样、无法事先排好步骤时，才需要主厨的灵活性。",
+    "en": "Two ways of running a restaurant make a useful comparison. One is an assembly line in which ordering, preparation, cooking and plating have fixed stations and a fixed order, the input and output of every step are clear, and a problem is easy to trace to a step. The other hands the whole order to a head chef who decides what to do first, which utensils to use and whether something has to be redone. The assembly line corresponds to a workflow, with the flow written in code. The chef corresponds to an agent, with the flow decided by the model. A fast-food kitchen with a fixed menu is steadier and cheaper with a line, and the flexibility of a chef is needed only where every table asks for something different and the steps cannot be laid out in advance."
+   },
+   "terms": [
+    "workflow",
+    "prompt chaining",
+    "routing",
+    "parallelization",
+    "orchestrator-workers",
+    "evaluator-optimizer"
+   ],
+   "explain": [
+    {
+     "zh": "**谁决定流程。** Anthropic 在 Building Effective Agents 一文中给出了一个常被引用的区分。工作流是模型和工具按预先写好的代码路径执行的系统，agent 是由模型自己决定过程和工具使用方式的系统。两者使用同样的模型和工具，区别只在于控制流程写在代码里还是交给模型。1.2 的循环属于后者，本模块的练习实现前者中的几种。",
+     "en": "**Who decides the flow.** In Building Effective Agents, Anthropic draws a distinction that is often cited. Workflows are systems in which models and tools follow code paths written in advance, and agents are systems in which the model decides its own process and its use of tools. Both use the same models and tools, and the difference lies only in whether the control flow is written in code or handed to the model. The loop of 1.2 belongs to the latter, and the exercises of this module implement some of the former."
+    },
+    {
+     "zh": "**五种工作流模式。** 该文列出了五种模式。提示链把任务拆成固定的几步，前一步的输出是后一步的输入，中间可以加入检查。路由先对输入分类，再交给对应的专门处理流程。并行把互不依赖的子任务同时执行，或对同一任务多次执行后汇总。编排者与执行者由一个模型动态地拆分任务并分派给其他模型调用，再综合结果。评估者与优化者让一个模型生成、另一个评估并给出反馈，循环到通过为止。练习 1 实现路由和提示链，练习 2 实现评估者与优化者。",
+     "en": "**Five workflow patterns.** The article lists five patterns. Prompt chaining splits a task into a fixed sequence of steps in which the output of one step is the input of the next, with checks possible in between. Routing classifies the input first and passes it to the matching specialized process. Parallelization runs independent subtasks at the same time, or runs the same task several times and aggregates the results. In orchestrator-workers, one model splits the task dynamically, delegates the parts to other model calls and synthesizes the results. In evaluator-optimizer, one model generates and another evaluates and gives feedback, in a loop that runs until the result passes. Exercise 1 implements routing and prompt chaining, and exercise 2 implements evaluator-optimizer."
+    },
+    {
+     "zh": "**步数越多越不可靠。** 下面的推导给出一个简单的模型。如果每一步独立地以概率 $p$ 成功，$n$ 步全部成功的概率是 $p^n$。单步 95% 的成功率看上去不低，20 步之后只剩约 36%。这解释了几条常见的工程经验，即尽量减少步数，让每一步的结果可以检查，并在检查不通过时重做。推导同时说明检查本身的质量很关键，一个会漏掉五分之一错误的检查，效果比完美的检查差得多。",
+     "en": "**More steps mean less reliability.** The derivation below gives a simple model. If every step succeeds independently with probability $p$, all $n$ steps succeed with probability $p^n$. A per-step rate of 95% does not look low, yet about 36% is left after 20 steps. This explains several common pieces of engineering experience, namely keeping the number of steps small, making the result of every step checkable and redoing a step that fails its check. The derivation also shows that the quality of the check itself is critical. A check that misses one error in five does far worse than a perfect one."
+    },
+    {
+     "zh": "**反思什么时候有用。** 评估者与优化者模式（也常称为反思）在两个条件下有效。评估标准明确并且可以检查，例如代码能否通过测试、译文是否保留了全部专有名词。反馈能够带来可以观察到的改进。评估者如果只是另一个没有额外信息的模型，按模糊的标准打分，它的判断未必比生成者可靠，多轮循环增加了成本和延迟而质量未必提高。Reflexion（Shinn 等，2023）中的反馈来自环境，例如测试的结果，这是它有效的重要原因。",
+     "en": "**When reflection helps.** The evaluator-optimizer pattern, often called reflection, works under two conditions. The criteria are explicit and can be checked, such as whether code passes its tests or whether a translation keeps every proper noun. The feedback leads to improvement that can be observed. An evaluator that is one more model without additional information, scoring by vague criteria, need not judge more reliably than the generator, and several rounds then add cost and latency without a sure gain in quality. In Reflexion (Shinn et al., 2023) the feedback comes from the environment, such as the result of tests, which is an important reason why it works."
+    },
+    {
+     "zh": "**先简单，后复杂。** 该文的建议是先采用能解决问题的较简单的方案，只有在复杂度确实带来改进时才增加。一次调用加上检索和示例能解决的问题，不需要工作流。步骤可以事先确定的问题，不需要自主的 agent。agent 以更高的成本和延迟换取灵活性，适合步骤无法预先确定、并且环境能够提供反馈的任务，例如需要反复运行测试的编程任务。",
+     "en": "**Simple first, complex later.** The advice of the article is to adopt the simpler solution that solves the problem first and to add complexity only where it demonstrably improves the result. A problem that a single call with retrieval and examples can solve needs no workflow. A problem whose steps can be fixed in advance needs no autonomous agent. An agent trades higher cost and latency for flexibility and suits tasks whose steps cannot be determined beforehand and whose environment provides feedback, such as programming tasks in which tests are run repeatedly."
+    }
+   ],
+   "derivations": [
+    {
+     "title": {
+      "zh": "多步任务的成功率",
+      "en": "The success rate of a multi-step task"
+     },
+     "steps": [
+      {
+       "tex": "P_n = p^{\\,n}",
+       "note": {
+        "zh": "$n$ 步各自独立地以概率 $p$ 成功，任何一步失败则任务失败。",
+        "en": "$n$ steps each succeed independently with probability $p$, and the task fails if any step fails."
+       }
+      },
+      {
+       "tex": "0.95^{5}=0.774,\\qquad 0.95^{10}=0.599,\\qquad 0.95^{20}=0.358",
+       "note": {
+        "zh": "示例数值。成功率随步数按指数下降。",
+        "en": "Example values. The success rate falls exponentially with the number of steps."
+       }
+      },
+      {
+       "tex": "p \\ge 0.9^{1/20} = 0.9947",
+       "note": {
+        "zh": "要让 20 步的任务以不低于 0.9 的概率成功，单步的失败率需要低于约 0.5%。",
+        "en": "For a task of 20 steps to succeed with probability at least 0.9, the per-step failure rate has to be below about 0.5%."
+       }
+      },
+      {
+       "tex": "p' = p + (1-p)\\,q\\,p",
+       "note": {
+        "zh": "给每一步加上检查，以概率 $q$ 发现失败并重做一次。单步最终成功有两条途径，第一次成功，或失败后被发现并重做成功。",
+        "en": "Add a check to every step that detects a failure with probability $q$ and has the step redone once. A step ends in success along two routes, at the first try, or after a detected failure and a successful redo."
+       }
+      },
+      {
+       "tex": "q=1:\\ p'^{\\,20}=0.951,\\qquad q=0.8:\\ p'^{\\,20}=0.785",
+       "note": {
+        "zh": "取 $p=0.95$。完美的检查把任务成功率从 0.358 提高到 0.951，漏掉 20% 失败的检查只能到 0.785。独立性是简化，实际中早期的错误会影响后面的步骤，情况可能更差。",
+        "en": "With $p=0.95$. A perfect check raises the task success rate from 0.358 to 0.951, and a check that misses 20% of the failures reaches 0.785 only. Independence is a simplification. In practice an early error affects later steps and the situation can be worse."
+       }
+      }
+     ]
+    }
+   ],
+   "exercises": [
+    "a14_workflow",
+    "a14_reflect",
+    "a14_derive"
+   ],
+   "faq": [
+    {
+     "q": {
+      "zh": "编排者与执行者模式的代价是什么？",
+      "en": "What does the orchestrator-workers pattern cost?"
+     },
+     "a": {
+      "zh": "主要有三项。成本上，每个执行者都有自己的上下文，总的 token 用量通常是单个 agent 的数倍。信息上，执行者只能看到编排者交给它的任务说明，说明写得不完整时，执行者会缺少必要的背景，不同执行者的结果也可能相互不一致。调试上，出错时需要同时查看多段相互独立的历史。它适合可以拆成相互独立的部分、并且单个上下文装不下的任务，例如需要查阅大量资料的调研。子任务之间联系紧密时，单个 agent 往往更合适。多智能体系统在阶段 5 中有单独的模块。",
+      "en": "Mainly three things. In cost, every worker has a context of its own, and the total token usage is usually several times that of a single agent. In information, a worker sees only the task description handed over by the orchestrator. Where the description is incomplete the worker lacks necessary background, and the results of different workers may be inconsistent with one another. In debugging, a failure requires looking at several independent histories at once. The pattern suits tasks that split into independent parts and do not fit into one context, such as research over a large body of material. Where the subtasks are tightly coupled, a single agent is often the better fit. Multi-agent systems have a module of their own in stage 5."
+     }
+    },
+    {
+     "q": {
+      "zh": "路由用模型分类，分错了怎么办？",
+      "en": "Routing relies on the model to classify. What if it misclassifies?"
+     },
+     "a": {
+      "zh": "需要从三个方面处理。模型回答了一个不在候选之中的类别时，要有默认的处理分支，练习 1 中的 `default` 就是这个作用。类别之间的界限不清时，应当修改类别的定义或在提示词中给出示例，这通常比换模型更有效。分类的准确率应当单独测量，准备一组带标签的样例，统计每个类别的准确率，因为路由一旦出错，后面的流程再好也无法挽回。分类任务比较简单，一般可以用较小、较快的模型完成。",
+      "en": "It has to be handled on three fronts. When the model answers with a category that is not among the candidates, a default branch is needed, which is the role of `default` in exercise 1. Where the boundary between categories is unclear, the definitions should be revised or examples given in the prompt, which usually helps more than a change of model. The accuracy of the classification should be measured separately on a set of labelled examples with a rate per category, since a wrong route cannot be made up for by the process behind it, however good. Classification is a comparatively simple task and can generally be done with a smaller and faster model."
+     }
+    },
+    {
+     "q": {
+      "zh": "ReAct、plan-and-execute 和反思分别适合什么任务？",
+      "en": "Which tasks do ReAct, plan-and-execute and reflection each fit?"
+     },
+     "a": {
+      "zh": "ReAct 式的循环每一步都根据最新的观察决定下一步，适合环境不可预知、需要边做边调整的任务，代价是每一步都要调用一次模型并重读全部历史。plan-and-execute 先让模型写出完整的计划，再逐步执行，适合步骤之间依赖清楚、计划不太需要修改的任务，执行阶段可以使用较小的模型，但计划与实际情况不符时需要有重新规划的机制。反思适合存在明确的检查标准并且有可靠反馈的任务。三者可以组合，例如先规划，执行中的每一步用 ReAct 式的循环，最后用测试做评估。",
+      "en": "A ReAct-style loop decides every step from the latest observation and suits tasks in an unpredictable environment that need adjustment along the way, at the price of one model call and a rereading of the whole history per step. Plan-and-execute has the model write a complete plan first and then carries it out step by step. It suits tasks with clear dependencies between steps and plans that need little revision, and the execution phase can use a smaller model, though a mechanism for replanning is needed where the plan and the actual situation diverge. Reflection suits tasks with explicit criteria and reliable feedback. The three can be combined, for instance by planning first, running every step as a ReAct-style loop and evaluating with tests at the end."
+     }
+    }
+   ]
   },
   "tool_calling": {
    "title": {
-    "zh": "工具调用与结构化输出",
-    "en": "Tool calling and structured output"
+    "zh": "工具调用的格式",
+    "en": "The format of tool calls"
    },
    "track": "both",
    "why": {
-    "zh": "工具调用是 agent 与世界交互的接口，结构化输出是让程序可靠消费模型结果的手段。两者都依赖 JSON Schema，也都会失败，失败后的处理决定系统的稳定性。",
-    "en": "Tool calling is the agent's interface to the world; structured output lets programs consume model results reliably. Both rely on JSON Schema, both fail, and the handling of failure decides stability."
+    "zh": "模型只能读写文本，工具调用是在文本层面约定出来的。弄清工具描述怎样进入提示词、调用怎样从输出中被解析出来，之后遇到的框架、协议和各家 API 都只是这套约定的不同包装。",
+    "en": "A model reads and writes text only, and tool calling is a convention at the level of text. Once it is clear how tool descriptions enter the prompt and how calls are parsed out of the output, the frameworks, protocols and vendor APIs met later are different wrappings of the same convention."
    },
    "concepts": [
     {
-     "zh": "JSON Schema：required、enum、additionalProperties",
-     "en": "JSON Schema: required, enum, additionalProperties"
+     "zh": "JSON Schema 的 type、properties、required、enum",
+     "en": "type, properties, required and enum in JSON Schema"
+    },
+    {
+     "zh": "对话模板与特殊标记",
+     "en": "Chat templates and special tokens"
     },
     {
      "zh": "tool_call 到 tool_result 的消息流",
      "en": "The tool_call to tool_result message flow"
     },
     {
-     "zh": "Pydantic 校验与失败重试",
-     "en": "Pydantic validation and retry on failure"
-    },
-    {
-     "zh": "并行工具调用的安全性",
+     "zh": "并行工具调用在什么情况下安全",
      "en": "When parallel tool calls are safe"
     }
    ],
@@ -364,7 +612,81 @@
    "task": {
     "zh": "给 agent 加三个工具，用 Pydantic 定义输入输出，故意让模型产生非法参数并实现校验后重试。",
     "en": "Add three tools with Pydantic-typed inputs and outputs; provoke invalid arguments and implement validate-then-retry."
-   }
+   },
+   "num": "1.1",
+   "minutes": 120,
+   "plain": {
+    "zh": "可以把模型想成一位只能通过纸条与外界交流的顾问。桌上放着一份菜单，列出可以请人代办的事项和每项需要填写的内容，这是工具描述。顾问想查资料时，在纸条上按菜单的格式写下“请代办某事，参数如下”，这是工具调用。门外的助手照着纸条去办，再把结果写在另一张纸条上递回来，这是工具结果。顾问自己从未离开房间，所谓“模型调用了工具”，实际是应用程序读懂了纸条并替它执行。",
+    "en": "A model can be pictured as a consultant who communicates with the outside through paper slips only. A menu on the desk lists the errands that can be requested and what has to be filled in for each, which is the tool description. When the consultant wants to look something up, a slip is written in the format of the menu, stating the errand and its arguments, which is the tool call. An assistant outside the door carries it out and passes the result back on another slip, which is the tool result. The consultant never leaves the room. What is called the model calling a tool is the application reading the slip and acting on its behalf."
+   },
+   "terms": [
+    "tool call",
+    "tool description",
+    "JSON Schema",
+    "chat template",
+    "special token",
+    "tool result"
+   ],
+   "explain": [
+    {
+     "zh": "**三段文本。** 一次工具调用涉及三段文本，分别由三方写出。开发者写工具描述，说明工具的名称、用途和参数。模型写工具调用，给出要用的工具名和参数值。应用程序执行真正的函数，再把返回值写成工具结果。模型在这个过程中只做了一件事，即生成了一段符合约定格式的文本。",
+     "en": "**Three pieces of text.** A tool call involves three pieces of text written by three parties. The developer writes the tool description, stating the name, purpose and parameters of the tool. The model writes the tool call, giving the name of the tool and the values of its arguments. The application executes the real function and writes the return value as the tool result. The model does one thing in this process, namely generating a piece of text in the agreed format."
+    },
+    {
+     "zh": "**工具描述是一段 JSON Schema。** 参数部分用 JSON Schema 书写，常用的关键字有 `type`、`properties`、`required` 和 `enum`。描述的质量直接影响模型的表现，因为这是模型了解工具的唯一途径。函数名、文档字符串和参数名都会被模型读到，起一个含义清楚的名字相当于写了一句提示词。练习 1 从 Python 函数的签名自动生成这段描述，多数框架内部也是这样做的。",
+     "en": "**A tool description is a piece of JSON Schema.** The parameters are written in JSON Schema, with `type`, `properties`, `required` and `enum` as the common keywords. The quality of the description affects the behaviour of the model directly, since it is the only way the model learns about the tool. The function name, the docstring and the parameter names are all read by the model, so a clear name works like a sentence of prompt. Exercise 1 generates the description from the signature of a Python function, which is what most frameworks do internally."
+    },
+    {
+     "zh": "**对话模板把一切拼成一段文本。** 消息列表和工具描述在送入模型之前，要由对话模板拼成一个字符串。以 Qwen2.5 为例，每条消息写成 `<|im_start|>角色`、换行、内容、`<|im_end|>`，工具描述放在系统消息的末尾并附一段使用说明，助手的工具调用写成 `<tool_call>` 包裹的一行 JSON，工具结果以 user 角色放在 `<tool_response>` 中。练习 2 手写这个模板，并与官方模板的输出逐字比较。不同的模型家族使用不同的标记和格式，这些格式由各自的微调数据决定，所以给一个模型使用另一个模型的模板，效果一般会明显变差。",
+     "en": "**The chat template assembles everything into one text.** Before the message list and the tool descriptions reach the model, a chat template joins them into one string. In Qwen2.5, for example, every message is written as `<|im_start|>role`, a newline, the content and `<|im_end|>`. The tool descriptions go to the end of the system message together with a short instruction, a tool call of the assistant is one line of JSON wrapped in `<tool_call>`, and a tool result is placed under the user role inside `<tool_response>`. Exercise 2 writes this template by hand and compares it character for character with the output of the official template. Different model families use different markers and formats, fixed by their respective fine-tuning data, so giving one model the template of another generally degrades the results noticeably."
+    },
+    {
+     "zh": "**模型为什么会遵守格式。** 模型在微调阶段见过大量包含工具描述、工具调用和工具结果的对话，因而学会了在需要时以这种格式续写。这是一种统计上的倾向，没有机制保证输出一定合法，模型可能写出不完整的 JSON、不存在的工具名或类型不对的参数。练习 3 的解析函数因此把格式错误当作正常情况处理，返回错误说明而不是抛出异常。1.3 讨论怎样校验参数并让模型改正。",
+     "en": "**Why the model keeps to the format.** During fine-tuning the model saw many dialogues containing tool descriptions, tool calls and tool results, and thereby learned to continue in this format when needed. This is a statistical tendency, and no mechanism guarantees that the output is valid. A model may write incomplete JSON, a tool name that does not exist or an argument of the wrong type. The parser of exercise 3 therefore treats malformed output as a normal case and returns a description of the error without raising an exception. Module 1.3 discusses how to validate arguments and have the model correct them."
+    },
+    {
+     "zh": "**API 把这些细节藏了起来。** 使用 OpenAI 或 Anthropic 这类 API 时，开发者传入工具描述的列表，拿到的是已经解析好的工具调用字段，模板的拼接和输出的解析都在服务端完成。了解底层的文本形式仍然有用。它解释了工具描述为什么占用上下文、为什么工具很多时模型更容易选错，也解释了在使用开放权重模型或排查问题时会直接看到的那些标记。",
+     "en": "**APIs hide these details.** With an API such as those of OpenAI or Anthropic, the developer passes a list of tool descriptions and receives tool calls as parsed fields, with the template applied and the output parsed on the server. Knowing the underlying text remains useful. It explains why tool descriptions take up context and why a model picks the wrong tool more easily when there are many, and it explains the markers seen directly when working with open-weight models or when debugging."
+    }
+   ],
+   "derivations": [],
+   "exercises": [
+    "a11_schema",
+    "a11_render",
+    "a11_parse"
+   ],
+   "faq": [
+    {
+     "q": {
+      "zh": "模型是怎么“决定”调用工具的？",
+      "en": "How does a model decide to call a tool?"
+     },
+     "a": {
+      "zh": "模型内部没有单独的决策模块。在回答开始的位置，模型对下一个 token 给出一个概率分布，其中工具调用的起始标记和普通文字各占一定概率，采样的结果决定了这一轮是调用工具还是直接回答。这个概率受工具描述、系统提示词、用户问题和微调数据的共同影响。因此，模型不调用本该使用的工具时，常见的改进办法是把工具描述写得更明确，或在系统提示词中说明什么情况下应当使用它。",
+      "en": "A model has no separate decision module. At the position where the reply begins it gives a probability distribution over the next token, in which the opening marker of a tool call and ordinary text each have some probability, and the sampled outcome determines whether this turn is a tool call or a direct answer. The probability is shaped jointly by the tool descriptions, the system prompt, the user question and the fine-tuning data. When a model fails to call a tool it should use, the usual remedies are therefore to make the tool description more explicit or to state in the system prompt when the tool applies."
+     }
+    },
+    {
+     "q": {
+      "zh": "工具结果为什么有时用 user 角色，有时用 tool 角色？",
+      "en": "Why is a tool result sometimes under the user role and sometimes under a tool role?"
+     },
+     "a": {
+      "zh": "在消息列表这一层，多数 API 用独立的 tool 角色表示工具结果。拼成文本时如何表示，取决于模型的对话模板。Qwen2.5 的模板把它写成 user 角色下的 `<tool_response>` 块，练习 2 的期望输出可以看到这一点，其他模型家族可能使用专门的标记。这属于模板的实现细节，开发者按消息列表的约定传入即可，但自己实现模板或做微调时必须与模型训练时的格式一致。",
+      "en": "At the level of the message list, most APIs represent a tool result with a separate tool role. How it is written in the text depends on the chat template of the model. The template of Qwen2.5 writes it as a `<tool_response>` block under the user role, as the expected output of exercise 2 shows, and other model families may use dedicated markers. This is an implementation detail of the template. A developer passes messages by the convention of the message list, but an own implementation of the template or a fine-tuning run has to match the format the model was trained with."
+     }
+    },
+    {
+     "q": {
+      "zh": "一次回复里可以调用多个工具吗？",
+      "en": "Can one reply call several tools?"
+     },
+     "a": {
+      "zh": "可以。模型可以在一次回复中写出多个工具调用块，应用程序可以并行执行它们以减少等待时间。并行的前提是这些调用互不依赖，并且没有相互冲突的副作用。两次只读的查询可以并行，而“先创建文件再写入内容”有先后依赖，两次修改同一条记录则可能冲突。常见的做法是只对标记为只读的工具开启并行。",
+      "en": "Yes. A model can write several tool call blocks in one reply, and the application can execute them in parallel to shorten the wait. The condition is that the calls do not depend on one another and have no conflicting side effects. Two read-only queries can run in parallel, whereas creating a file and then writing to it has an order, and two modifications of one record may conflict. A common practice is to enable parallel execution for tools marked as read-only alone."
+     }
+    }
+   ]
   },
   "mcp": {
    "title": {
@@ -1306,6 +1628,159 @@
     "zh": "写一页你自己的「agent 领域地图」，和本页的地图比较差异。",
     "en": "Write your own one-page map of the agent field and compare it with the one on this page."
    }
+  },
+  "structured_output": {
+   "title": {
+    "zh": "结构化输出、校验与重试",
+    "en": "Structured output, validation and retries"
+   },
+   "track": "both",
+   "num": "1.3",
+   "minutes": 120,
+   "why": {
+    "zh": "程序要使用模型的输出，就需要它符合约定的结构。模型的输出是采样得到的，偶尔不合格是常态。在执行之前校验、在失败时把具体错误反馈给模型，是把一个时好时坏的演示变成可以依赖的系统所需的基本手段。",
+    "en": "For a program to use the output of a model, the output has to follow an agreed structure. The output is sampled, and an occasional invalid result is the normal state of affairs. Validating before execution and feeding the specific errors back to the model on failure are basic means of turning a demonstration that works some of the time into a system that can be relied on."
+   },
+   "concepts": [
+    {
+     "zh": "校验发生在执行之前",
+     "en": "Validation happens before execution"
+    },
+    {
+     "zh": "把错误原样反馈给模型的重试",
+     "en": "Retries that feed the errors back verbatim"
+    },
+    {
+     "zh": "约束解码保证语法，不保证语义",
+     "en": "Constrained decoding guarantees syntax and not semantics"
+    },
+    {
+     "zh": "Pydantic 模型与 JSON Schema 的对应",
+     "en": "How Pydantic models map to JSON Schema"
+    }
+   ],
+   "questions": [
+    {
+     "zh": "模型返回了 schema 之外的字段，应当怎样处理？",
+     "en": "The model returns a field outside the schema. How should it be handled?"
+    },
+    {
+     "zh": "重试三次仍然失败时，系统应当怎样表现？",
+     "en": "How should the system behave when three attempts have failed?"
+    },
+    {
+     "zh": "什么情况下约束解码仍然会给出错误的结果？",
+     "en": "In which cases does constrained decoding still give a wrong result?"
+    }
+   ],
+   "task": {
+    "zh": "用 Pydantic 定义一个含嵌套字段和枚举的模型，把练习中的校验器换成它，并统计一个小模型在 50 次调用中首次通过和重试后通过的比例。50 次只够看出大致的量级，要比较两种提示词的差别需要更多样本。",
+    "en": "Define a Pydantic model with nested fields and an enum, substitute it for the validator of the exercises, and count over 50 calls of a small model how often the output passes at once and how often after a retry. Fifty calls are enough for the rough magnitude only, and comparing two prompts takes more samples."
+   },
+   "plain": {
+    "zh": "可以想成填写一张表格后交给窗口的办事员。办事员不会直接办理，而是先检查，必填的栏是否都填了，日期的格式对不对，选项是否在允许的范围内。发现问题时，办事员会指出“第三栏的日期格式不对”，把表格退回去改。这比只说一句“表格有问题，重填”有用得多，也比不检查就办理、到后面才出错要好。校验器就是这位办事员，带错误反馈的重试就是退回修改的过程。",
+    "en": "Think of handing a filled-in form to a clerk at a counter. The clerk does not process it at once and checks first whether every required field is filled, whether the date has the right format and whether the options are among those allowed. On finding a problem the clerk points out that the date in the third field has the wrong format and hands the form back for correction. This is far more useful than saying that the form is wrong and has to be filled in again, and better than processing without a check and failing later. The validator is this clerk, and retrying with error feedback is the handing back for correction."
+   },
+   "terms": [
+    "structured output",
+    "validation",
+    "retry with feedback",
+    "constrained decoding",
+    "JSON Schema"
+   ],
+   "explain": [
+    {
+     "zh": "**会出什么错。** 模型的结构化输出有三类常见问题。语法错误，例如 JSON 缺少括号，或在 JSON 前后加了说明文字和代码块标记。结构错误，例如缺少必填字段、类型不对、枚举值不在允许的范围内，或多出了没有定义的字段。语义错误，即格式完全合法而内容不对，例如日期早于今天、引用了不存在的订单号。前两类可以由程序机械地检查，第三类需要业务规则或外部数据。",
+     "en": "**What goes wrong.** Structured output of a model has three common kinds of problems. Syntax errors, such as JSON with a missing bracket, or remarks and code fences around the JSON. Structural errors, such as a missing required field, a wrong type, an enum value outside the allowed set, or extra fields that were never defined. Semantic errors, where the format is entirely valid and the content is wrong, such as a date in the past or a reference to an order number that does not exist. The first two kinds can be checked mechanically by a program, and the third requires business rules or external data."
+    },
+    {
+     "zh": "**校验在执行之前。** 工具的参数应当在调用真正的函数之前校验。原因在于工具可能有副作用，一个类型错误的参数在执行到一半时才报错，可能留下只完成了一部分的操作。练习 1 实现一个最小的 JSON Schema 校验器，每条错误都带有出错位置的路径。实际项目中一般使用 Pydantic 这类库，它用 Python 的类型标注定义结构，并能导出对应的 JSON Schema 作为工具描述，使描述与校验出自同一份定义。",
+     "en": "**Validation comes before execution.** The arguments of a tool should be validated before the real function is called. The reason is that tools may have side effects, and an argument of the wrong type that fails halfway through execution can leave an operation partly done. Exercise 1 implements a minimal JSON Schema validator in which every error carries the path of the offending position. Real projects generally use a library such as Pydantic, which defines the structure with Python type annotations and exports the matching JSON Schema as the tool description, so that description and validation come from one definition."
+    },
+    {
+     "zh": "**把错误告诉模型。** 校验失败后有两种重试方式。一种是原样再调用一次，寄希望于采样得到不同的结果。另一种是把模型刚才的输出和具体的错误信息加入历史，再请它改正。后一种通常更有效，因为模型能看到哪个字段出了什么问题。练习 2 实现这种重试，Instructor 等库的做法与此相同。重试次数需要有上限，用完之后应当明确地失败并交给上层处理，例如换用更强的模型、请求人工介入，或向用户说明无法完成。",
+     "en": "**Telling the model the error.** After a failed validation there are two ways to retry. One is to call again unchanged in the hope that sampling gives a different result. The other is to add the output just produced and the specific error messages to the history and ask for a correction. The latter is usually more effective, since the model can see which field has which problem. Exercise 2 implements this kind of retry, and libraries such as Instructor work the same way. The number of retries needs a limit, and once it is used up the call should fail explicitly and hand over to the layer above, for example by switching to a stronger model, asking for human intervention or telling the user that the request cannot be completed."
+    },
+    {
+     "zh": "**约束解码。** 另一条路线是在生成时就排除不合法的输出。约束解码在每一步把不符合语法的 token 的概率置零，使输出必定能按给定的 JSON Schema 解析。OpenAI 和 Anthropic 的结构化输出功能以及 Outlines 等开源库都提供这种能力，原理见大模型机制学习路线的 5.3。它消除了语法错误和结构错误，但不能消除语义错误，模型仍然可能在一个格式正确的字段里填入错误的值。因此，即使使用约束解码，业务规则层面的校验仍然需要保留。",
+     "en": "**Constrained decoding.** Another route excludes invalid output during generation. At every step, constrained decoding sets the probability of tokens that violate the grammar to zero, so that the output is certain to parse under the given JSON Schema. The structured output features of OpenAI and Anthropic and open-source libraries such as Outlines offer this capability, and the principle is covered in module 5.3 of the LLM Mechanism Roadmap. It removes syntax errors and structural errors and cannot remove semantic errors. A model may still put a wrong value into a correctly formatted field. Validation at the level of business rules therefore has to stay in place even with constrained decoding."
+    }
+   ],
+   "derivations": [
+    {
+     "title": {
+      "zh": "重试后的成功率与平均调用次数",
+      "en": "Success rate and mean number of calls with retries"
+     },
+     "steps": [
+      {
+       "tex": "P(\\text{success within } k) = 1-(1-p)^k",
+       "note": {
+        "zh": "单次成功率为 $p$，各次尝试独立，最多尝试 $k$ 次。全部失败的概率是 $(1-p)^k$。",
+        "en": "With a per-call success rate $p$, independent attempts and at most $k$ attempts, the probability that all fail is $(1-p)^k$."
+       }
+      },
+      {
+       "tex": "E[\\text{calls}] = \\sum_{j=1}^{k}(1-p)^{j-1} = \\frac{1-(1-p)^k}{p}",
+       "note": {
+        "zh": "第 $j$ 次调用只在前 $j-1$ 次都失败时发生，概率为 $(1-p)^{j-1}$。把各次发生的概率相加得到平均调用次数。",
+        "en": "Call $j$ takes place only when the first $j-1$ attempts failed, with probability $(1-p)^{j-1}$. Adding these probabilities gives the mean number of calls."
+       }
+      },
+      {
+       "tex": "p=0.9,\\ k=3:\\quad P = 0.999,\\qquad E[\\text{calls}] = 1.11",
+       "note": {
+        "zh": "示例数值。失败率从 10% 降到 0.1%，平均成本增加约 11%。",
+        "en": "Example values. The failure rate falls from 10% to 0.1% and the mean cost rises by about 11%."
+       }
+      },
+      {
+       "tex": "0.9^{20}=0.122 \\quad\\longrightarrow\\quad 0.999^{20}=0.980",
+       "note": {
+        "zh": "一个包含 20 次调用的任务全部合格的概率。独立性是一个偏乐观的假设，失败常有共同的原因，实际的改善可能小于这里的数值，练习 3 讨论了这一点。",
+        "en": "The probability that all 20 calls of a task are acceptable. Independence is an optimistic assumption. Failures often share a cause and the real improvement can be smaller than these values, as exercise 3 discusses."
+       }
+      }
+     ]
+    }
+   ],
+   "exercises": [
+    "a13_validate",
+    "a13_retry",
+    "a13_derive"
+   ],
+   "faq": [
+    {
+     "q": {
+      "zh": "模型返回了 schema 中没有定义的字段，应该报错还是忽略？",
+      "en": "The model returns a field that the schema does not define. Reject or ignore?"
+     },
+     "a": {
+      "zh": "取决于多余的字段是否可能带来危害。对于会产生副作用的工具，较稳妥的做法是设置 `additionalProperties: false` 并拒绝，因为多出的字段可能表示模型误解了工具的用途，例如想传一个该工具并不支持的选项，忽略它会让模型以为这个选项生效了。对于只是提取信息的场景，忽略多余字段通常没有问题。无论选择哪一种，都应当在代码中明确写出，不要依赖所用的库的默认行为。",
+      "en": "It depends on whether the extra field can do harm. For tools with side effects, the safer practice is to set `additionalProperties: false` and reject, since an extra field may indicate that the model misunderstood the tool, for instance by passing an option the tool does not support, and ignoring it leaves the model believing that the option took effect. Where the purpose is information extraction alone, ignoring extra fields is usually fine. Whichever is chosen should be stated explicitly in the code and not left to the default of the library in use."
+     }
+    },
+    {
+     "q": {
+      "zh": "有了约束解码，还需要校验和重试吗？",
+      "en": "Are validation and retries still needed with constrained decoding?"
+     },
+     "a": {
+      "zh": "需要，只是它们处理的问题变了。约束解码保证输出能够解析并符合 schema 的结构，语法和结构层面的重试可以省去。语义层面的错误仍然存在，例如数值超出合理范围、两个字段相互矛盾，或引用的对象不存在，这些仍然要靠校验发现并反馈给模型。另外，约束解码有时会带来副作用，模型在被迫遵守格式时可能截断内容，或在不确定时编造一个符合格式的值，所以 schema 中最好为“不知道”留出合法的表达方式，例如允许某个字段为空。",
+      "en": "They are, although the problems they handle change. Constrained decoding guarantees that the output parses and follows the structure of the schema, so retries at the level of syntax and structure can be dropped. Semantic errors remain, such as a value outside a sensible range, two fields that contradict each other or a reference to an object that does not exist, and these still have to be found by validation and fed back to the model. Constrained decoding can also have side effects. A model forced to keep to a format may truncate content or make up a conforming value when unsure, so a schema should preferably leave a valid way of expressing that something is unknown, for example by allowing a field to be empty."
+     }
+    },
+    {
+     "q": {
+      "zh": "重试时为什么要把模型上一次的错误输出也放进历史？",
+      "en": "Why put the previous faulty output of the model into the history when retrying?"
+     },
+     "a": {
+      "zh": "错误信息指向的是那一次输出中的具体位置，例如某个字段的类型不对。没有原输出，模型看到的只是一句脱离上下文的批评，不知道该改哪里。把原输出和错误一起放入历史之后，模型要做的是一次有针对性的修改，而不是从头重写。代价是历史变长，所以多次重试之后可以只保留最近一次的输出和错误。",
+      "en": "The error message points to a specific position in that output, such as a field with the wrong type. Without the original output the model sees a criticism detached from its context and does not know what to change. With the output and the errors both in the history, the task of the model is a targeted correction and not a rewrite from scratch. The price is a longer history, so after several retries it is reasonable to keep the most recent output and its errors alone."
+     }
+    }
+   ]
   }
  },
  "landscape": {
@@ -1745,6 +2220,253 @@
   {
    "zh": "选定了一个前沿方向并跑通了它的一个基准",
    "en": "Have chosen one frontier and run one of its benchmarks"
+  }
+ ],
+ "site": {
+  "colab_base": "https://colab.research.google.com/github/Ankky-Zhao/llm-agent-roadmap/blob/main/notebooks/"
+ },
+ "glossary": [
+  {
+   "term": {
+    "zh": "工具调用",
+    "en": "tool call"
+   },
+   "def": {
+    "zh": "模型按约定格式输出的一段文本，指明要使用的工具名和参数。应用程序解析后执行真正的函数。",
+    "en": "A piece of text that the model outputs in an agreed format, naming the tool to use and its arguments. The application parses it and executes the real function."
+   },
+   "module": "tool_calling"
+  },
+  {
+   "term": {
+    "zh": "工具描述",
+    "en": "tool description"
+   },
+   "def": {
+    "zh": "提供给模型的一段结构化说明，包括工具的名称、用途和参数的 JSON Schema。",
+    "en": "A structured statement given to the model, with the name and purpose of a tool and a JSON Schema of its parameters."
+   },
+   "module": "tool_calling"
+  },
+  {
+   "term": {
+    "zh": "JSON Schema",
+    "en": "JSON Schema"
+   },
+   "def": {
+    "zh": "用 JSON 描述另一段 JSON 应有结构的规范，常用关键字有 type、properties、required 和 enum。",
+    "en": "A specification that uses JSON to describe the structure another piece of JSON should have, with type, properties, required and enum as common keywords."
+   },
+   "module": "tool_calling"
+  },
+  {
+   "term": {
+    "zh": "对话模板",
+    "en": "chat template"
+   },
+   "def": {
+    "zh": "把消息列表和工具描述拼成模型实际读入的那一段文本的规则，随模型家族而不同。",
+    "en": "The rule that joins the message list and the tool descriptions into the one text a model actually reads. It differs between model families."
+   },
+   "module": "tool_calling"
+  },
+  {
+   "term": {
+    "zh": "特殊标记",
+    "en": "special token"
+   },
+   "def": {
+    "zh": "词表中用于标示结构的 token，例如一条消息的开始和结束，不对应普通文字。",
+    "en": "A token of the vocabulary that marks structure, such as the start and end of a message, and does not stand for ordinary text."
+   },
+   "module": "tool_calling"
+  },
+  {
+   "term": {
+    "zh": "工具结果",
+    "en": "tool result"
+   },
+   "def": {
+    "zh": "应用程序执行工具后写回消息历史的返回值，模型在下一轮读到它。",
+    "en": "The return value that the application writes back into the message history after executing a tool. The model reads it in the next turn."
+   },
+   "module": "tool_calling"
+  },
+  {
+   "term": {
+    "zh": "Agent 循环",
+    "en": "agent loop"
+   },
+   "def": {
+    "zh": "调用模型、执行工具调用、把结果追加到历史并重复，直到模型不再调用工具的过程。",
+    "en": "The process of calling the model, executing its tool calls, appending the results to the history and repeating until the model stops calling tools."
+   },
+   "module": "agent_from_scratch"
+  },
+  {
+   "term": {
+    "zh": "ReAct",
+    "en": "ReAct"
+   },
+   "def": {
+    "zh": "让模型交替写出推理和行动、并把行动结果作为观察返回的方法，由 Yao 等人在 2022 年提出。",
+    "en": "A method in which a model alternates between writing reasoning and taking actions, with the results of actions returned as observations, proposed by Yao et al. in 2022."
+   },
+   "module": "agent_from_scratch"
+  },
+  {
+   "term": {
+    "zh": "观察",
+    "en": "observation"
+   },
+   "def": {
+    "zh": "一次行动之后环境返回给模型的信息，在工具调用循环中即工具结果。",
+    "en": "The information the environment returns to the model after an action. In a tool-calling loop it is the tool result."
+   },
+   "module": "agent_from_scratch"
+  },
+  {
+   "term": {
+    "zh": "停止条件",
+    "en": "stop condition"
+   },
+   "def": {
+    "zh": "使 agent 循环结束的条件，例如模型不再调用工具、达到最大轮数或超出预算。",
+    "en": "A condition that ends the agent loop, such as the model no longer calling tools, a maximum number of turns or an exhausted budget."
+   },
+   "module": "agent_from_scratch"
+  },
+  {
+   "term": {
+    "zh": "上下文窗口",
+    "en": "context window"
+   },
+   "def": {
+    "zh": "模型一次调用能够读入的 token 数上限，系统提示词、工具描述、历史和输出都计入其中。",
+    "en": "The upper limit on the number of tokens a model can take in one call. The system prompt, tool descriptions, history and output all count towards it."
+   },
+   "module": "agent_from_scratch"
+  },
+  {
+   "term": {
+    "zh": "提示缓存",
+    "en": "prompt caching"
+   },
+   "def": {
+    "zh": "服务端保存提示词前缀的中间计算结果，前缀不变时以较低的价格和延迟复用。",
+    "en": "The server stores the intermediate results computed for a prompt prefix and reuses them at lower price and latency while the prefix stays unchanged."
+   },
+   "module": "agent_from_scratch"
+  },
+  {
+   "term": {
+    "zh": "结构化输出",
+    "en": "structured output"
+   },
+   "def": {
+    "zh": "符合预先约定结构的模型输出，通常是满足某个 JSON Schema 的 JSON。",
+    "en": "Model output that follows a structure agreed in advance, usually JSON that satisfies a given JSON Schema."
+   },
+   "module": "structured_output"
+  },
+  {
+   "term": {
+    "zh": "校验",
+    "en": "validation"
+   },
+   "def": {
+    "zh": "在使用模型输出之前检查它是否符合约定的结构和业务规则。",
+    "en": "Checking before use whether the output of a model follows the agreed structure and the business rules."
+   },
+   "module": "structured_output"
+  },
+  {
+   "term": {
+    "zh": "带反馈的重试",
+    "en": "retry with feedback"
+   },
+   "def": {
+    "zh": "校验失败时把模型的原输出和具体错误加入历史，再请它改正的做法。",
+    "en": "On a failed validation, adding the original output of the model and the specific errors to the history and asking it for a correction."
+   },
+   "module": "structured_output"
+  },
+  {
+   "term": {
+    "zh": "约束解码",
+    "en": "constrained decoding"
+   },
+   "def": {
+    "zh": "生成时在每一步排除不符合给定语法的 token，使输出必定符合该语法。",
+    "en": "Excluding at every step of generation the tokens that violate a given grammar, so that the output is certain to conform to it."
+   },
+   "module": "structured_output"
+  },
+  {
+   "term": {
+    "zh": "工作流",
+    "en": "workflow"
+   },
+   "def": {
+    "zh": "模型和工具按预先写好的代码路径执行的系统，流程由代码决定。",
+    "en": "A system in which models and tools follow code paths written in advance. The flow is decided by code."
+   },
+   "module": "agent_patterns"
+  },
+  {
+   "term": {
+    "zh": "提示链",
+    "en": "prompt chaining"
+   },
+   "def": {
+    "zh": "把任务拆成固定顺序的几次模型调用，前一步的输出作为后一步的输入。",
+    "en": "Splitting a task into a fixed sequence of model calls in which the output of one step is the input of the next."
+   },
+   "module": "agent_patterns"
+  },
+  {
+   "term": {
+    "zh": "路由",
+    "en": "routing"
+   },
+   "def": {
+    "zh": "先对输入分类，再交给对应的专门处理流程。",
+    "en": "Classifying the input first and passing it to the matching specialized process."
+   },
+   "module": "agent_patterns"
+  },
+  {
+   "term": {
+    "zh": "并行",
+    "en": "parallelization"
+   },
+   "def": {
+    "zh": "同时执行互不依赖的子任务，或多次执行同一任务后汇总结果。",
+    "en": "Running independent subtasks at the same time, or running one task several times and aggregating the results."
+   },
+   "module": "agent_patterns"
+  },
+  {
+   "term": {
+    "zh": "编排者与执行者",
+    "en": "orchestrator-workers"
+   },
+   "def": {
+    "zh": "由一个模型动态拆分任务、分派给其他模型调用并综合结果的模式。",
+    "en": "A pattern in which one model splits a task dynamically, delegates the parts to other model calls and synthesizes the results."
+   },
+   "module": "agent_patterns"
+  },
+  {
+   "term": {
+    "zh": "评估者与优化者",
+    "en": "evaluator-optimizer"
+   },
+   "def": {
+    "zh": "一方生成、另一方评估并反馈，循环到通过为止的模式，也常称为反思。",
+    "en": "A pattern in which one side generates and another evaluates and gives feedback, in a loop that runs until the result passes. It is often called reflection."
+   },
+   "module": "agent_patterns"
   }
  ]
 }

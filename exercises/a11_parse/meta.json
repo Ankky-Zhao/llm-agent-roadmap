@@ -1,0 +1,24 @@
+{
+ "module": "tool_calling",
+ "kind": "code",
+ "level": 1,
+ "minutes": 20,
+ "title": {
+  "zh": "从模型输出中解析工具调用",
+  "en": "Parsing tool calls out of model output"
+ },
+ "prompt": {
+  "zh": "模型输出的也是文本，应用程序要从中找出工具调用。实现 `parse_tool_calls(text)`，返回 `(content, calls)`。`content` 是去掉所有 `<tool_call>` 块之后的普通文本（首尾空白去掉），`calls` 按出现顺序列出每个块。块内是合法 JSON 且含有字符串类型的 `name` 和对象类型的 `arguments` 时，得到 `{\"name\": ..., \"arguments\": ...}`，否则得到 `{\"error\": 说明}`，这样循环可以把错误告诉模型，不至于崩溃。",
+  "en": "The output of a model is text as well, and the application has to find the tool calls in it. Implement `parse_tool_calls(text)`, returning `(content, calls)`. `content` is the ordinary text left after all `<tool_call>` blocks are removed (stripped of surrounding whitespace), and `calls` lists every block in order of appearance. A block holding valid JSON with a string `name` and an object `arguments` yields `{\"name\": ..., \"arguments\": ...}`, and any other block yields `{\"error\": description}`, so that the loop can report the error to the model without crashing."
+ },
+ "hints": [
+  {
+   "zh": "`re.findall(r'<tool_call>(.*?)</tool_call>', text, flags=re.S)` 取出所有块，`re.S` 让 `.` 匹配换行。",
+   "en": "`re.findall(r'<tool_call>(.*?)</tool_call>', text, flags=re.S)` extracts all blocks, with `re.S` letting `.` match newlines."
+  },
+  {
+   "zh": "`json.loads` 失败时抛出 `json.JSONDecodeError`。解析成功后还要检查结果是字典并且两个字段的类型正确。",
+   "en": "`json.loads` raises `json.JSONDecodeError` on failure. After a successful parse, check that the result is a dict and that both fields have the right types."
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "module": "agent_from_scratch",
+ "kind": "code",
+ "level": 2,
+ "minutes": 40,
+ "title": {
+  "zh": "Agent 循环",
+  "en": "The agent loop"
+ },
+ "prompt": {
+  "zh": "实现 `run_agent(llm, tools, user, system=None, max_turns=8)`。`llm(messages)` 返回 `{\"content\": str, \"tool_calls\": [{\"name\", \"arguments\"}, ...]}`，`tools` 是从名称到 Python 函数的字典。每一轮把助手消息加入历史。没有工具调用时返回 `(content, messages)`。有工具调用时依次执行，每个结果作为一条 `{\"role\": \"tool\", \"name\": 名称, \"content\": str(结果)}` 加入历史。工具不存在时内容为 `error: unknown tool 名称`，工具抛出异常时内容为 `error: 异常类型: 异常信息`，循环继续，由模型决定下一步。达到 `max_turns` 仍未结束时返回 `(None, messages)`。测试用一个按脚本回复的假模型，所以结果是确定的。",
+  "en": "Implement `run_agent(llm, tools, user, system=None, max_turns=8)`. `llm(messages)` returns `{\"content\": str, \"tool_calls\": [{\"name\", \"arguments\"}, ...]}`, and `tools` maps names to Python functions. In every turn the assistant message is appended to the history. Without tool calls, `(content, messages)` is returned. With tool calls, they are executed in order and each result is appended as `{\"role\": \"tool\", \"name\": name, \"content\": str(result)}`. For an unknown tool the content is `error: unknown tool name`, for a tool that raises it is `error: ExceptionType: message`, and the loop goes on so that the model decides the next step. If `max_turns` is reached without a final answer, `(None, messages)` is returned. The tests use a stand-in model that replies from a script, so the result is deterministic."
+ },
+ "hints": [
+  {
+   "zh": "历史以可选的 system 消息和 user 消息开始。循环体是调用模型、追加助手消息、检查 `tool_calls` 三步。",
+   "en": "The history starts with the optional system message and the user message. The loop body has three steps, namely calling the model, appending the assistant message and checking `tool_calls`."
+  },
+  {
+   "zh": "执行工具用 `tools[name](**arguments)`，放在 `try` 里。`type(e).__name__` 给出异常类型的名称。",
+   "en": "A tool is executed with `tools[name](**arguments)` inside `try`. `type(e).__name__` gives the name of the exception type."
+  },
+  {
+   "zh": "轮数用 `for _ in range(max_turns)` 控制，循环正常结束说明达到了上限。",
+   "en": "The number of turns is controlled with `for _ in range(max_turns)`, and the loop ending normally means that the limit was reached."
+  }
+ ]
+}

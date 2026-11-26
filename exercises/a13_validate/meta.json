@@ -1,0 +1,24 @@
+{
+ "module": "structured_output",
+ "kind": "code",
+ "level": 2,
+ "minutes": 35,
+ "title": {
+  "zh": "一个最小的 JSON Schema 校验器",
+  "en": "A minimal JSON Schema validator"
+ },
+ "prompt": {
+  "zh": "模型给出的参数在执行之前需要校验。实现 `validate(schema, value, path=\"$\")`，返回错误信息的列表，空列表表示通过。支持的关键字有 `type`（object、array、string、integer、number、boolean）、`properties`、`required`、`enum`、`items`，以及 `additionalProperties: false`。每条错误以出错位置的路径开头，例如 `$.items[1].qty`，这样模型能据此修改。布尔值不算作 integer 或 number，这是 Python 中 `True` 属于 `int` 所带来的常见疏漏。",
+  "en": "Arguments produced by a model need to be validated before execution. Implement `validate(schema, value, path=\"$\")`, returning a list of error messages, with an empty list meaning success. The supported keywords are `type` (object, array, string, integer, number, boolean), `properties`, `required`, `enum`, `items`, and `additionalProperties: false`. Every error begins with the path of the offending position, for example `$.items[1].qty`, so that the model can correct it. A boolean does not count as integer or number, a common oversight caused by `True` being an `int` in Python."
+ },
+ "hints": [
+  {
+   "zh": "先检查 `type`，类型不对时直接返回这一条错误，不再检查内部。然后检查 `enum`，再按类型递归。",
+   "en": "Check `type` first, and on a mismatch return that single error without looking inside. Then check `enum`, then recurse by type."
+  },
+  {
+   "zh": "对象的子路径是 `path + '.' + key`，数组的子路径是 `path + '[' + str(i) + ']'`。",
+   "en": "The child path of an object is `path + '.' + key`, and that of an array is `path + '[' + str(i) + ']'`."
+  }
+ ]
+}

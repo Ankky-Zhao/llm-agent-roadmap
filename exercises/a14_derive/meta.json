@@ -1,0 +1,24 @@
+{
+ "module": "agent_patterns",
+ "kind": "derivation",
+ "level": 2,
+ "minutes": 20,
+ "title": {
+  "zh": "多步任务的可靠性",
+  "en": "The reliability of multi-step tasks"
+ },
+ "prompt": {
+  "zh": "一个任务需要连续完成 $n$ 步，每一步独立地以概率 $p$ 成功，任何一步失败则任务失败。\n\n(a) 求任务成功的概率。取 $p=0.95$，分别计算 $n=5, 10, 20$。数值仅为示例。\n\n(b) 要让 $n=20$ 的任务以不低于 0.9 的概率成功，单步成功率至少是多少？\n\n(c) 给每一步加上检查，失败时可以被发现并重做一次。假设检查不出错，求 $n=20$、$p=0.95$ 时的任务成功率。再假设检查只能发现 80% 的失败，重新计算。\n\n(d) 根据以上结果，说明在什么情况下应当选择固定的工作流，在什么情况下才值得使用自主的 agent。",
+  "en": "A task needs $n$ consecutive steps, each succeeding independently with probability $p$, and the task fails if any step fails.\n\n(a) Find the probability that the task succeeds. With $p=0.95$, evaluate for $n=5, 10, 20$. The values are an example.\n\n(b) What per-step success rate is needed for a task of $n=20$ steps to succeed with probability at least 0.9?\n\n(c) Add a check to every step so that a failure is detected and the step is redone once. Assuming the check never errs, find the task success rate for $n=20$ and $p=0.95$. Then assume the check detects only 80% of the failures and recompute.\n\n(d) From these results, state when a fixed workflow should be chosen and when an autonomous agent is worth using."
+ },
+ "hints": [
+  {
+   "zh": "(c) 中单步最终成功有两条途径，第一次就成功，或第一次失败、被发现、重做成功。",
+   "en": "In (c) a step ends in success along two routes. It succeeds at once, or it fails, the failure is detected, and the redo succeeds."
+  }
+ ],
+ "solution": {
+  "zh": "(a) 成功概率为 $p^n$。$0.95^5=0.774$，$0.95^{10}=0.599$，$0.95^{20}=0.358$。\n\n(b) 由 $p^{20}\\ge0.9$ 得 $p\\ge0.9^{1/20}=0.9947$。20 步的任务要求单步的失败率低于约 0.5%。\n\n(c) 检查不出错时，单步成功率为 $p+(1-p)p=1-(1-p)^2=0.9975$，任务成功率为 $0.9975^{20}=0.951$。检查只发现比例为 $q=0.8$ 的失败时，单步成功率为 $p+(1-p)\\,q\\,p=0.95+0.05\\times0.8\\times0.95=0.988$，任务成功率为 $0.988^{20}=0.785$。检查的质量和单步的质量同样重要，漏掉的 20% 失败使任务成功率从 0.951 降到 0.785。\n\n(d) 成功率随步数按指数下降，所以步骤越少、每一步越容易检查，系统越可靠。任务的步骤可以事先确定时，固定的工作流让每一步的输入输出都明确，便于逐步检查，一般应当优先选择。步骤无法事先确定、需要根据中间结果决定下一步时，才需要由模型自主决定流程，这时应当配上能发现错误的检查，例如测试、校验器或环境的反馈，并限制最大步数。Anthropic 的文章 Building Effective Agents 给出的建议与此一致，即先采用能解决问题的较简单的方案，在确有需要时才增加复杂度。这里的独立性假设是简化，实际中的错误会传播，早期的错误使后面的步骤更容易出错，实际情况可能比 $p^n$ 更差。",
+  "en": "(a) The success probability is $p^n$. $0.95^5=0.774$, $0.95^{10}=0.599$, $0.95^{20}=0.358$.\n\n(b) From $p^{20}\\ge0.9$ follows $p\\ge0.9^{1/20}=0.9947$. A task of 20 steps requires a per-step failure rate below about 0.5%.\n\n(c) With a check that never errs, the per-step success rate is $p+(1-p)p=1-(1-p)^2=0.9975$ and the task success rate is $0.9975^{20}=0.951$. With a check that detects a fraction $q=0.8$ of the failures, the per-step rate is $p+(1-p)\\,q\\,p=0.95+0.05\\times0.8\\times0.95=0.988$ and the task rate is $0.988^{20}=0.785$. The quality of the check matters as much as the quality of the step. The missed 20% of failures lower the task success rate from 0.951 to 0.785.\n\n(d) The success rate falls exponentially with the number of steps, so a system is more reliable the fewer its steps and the easier each step is to check. When the steps of a task can be fixed in advance, a fixed workflow makes the input and output of every step explicit and easy to check, and it should in general be preferred. Only when the steps cannot be fixed in advance, and the next step has to depend on intermediate results, does the model need to decide the flow autonomously. Checks that can detect errors, such as tests, validators or feedback from the environment, should then be added, together with a limit on the number of steps. The article Building Effective Agents by Anthropic gives consistent advice, namely to adopt the simpler solution that solves the problem first and to add complexity only where it is needed. The independence assumed here is a simplification. Errors propagate in practice, an early error makes later steps more likely to fail, and the real situation can be worse than $p^n$."
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "module": "agent_patterns",
+ "kind": "code",
+ "level": 2,
+ "minutes": 30,
+ "title": {
+  "zh": "评估者与优化者",
+  "en": "Evaluator and optimizer"
+ },
+ "prompt": {
+  "zh": "实现 `refine(generate, evaluate, task, max_rounds=3)`。`generate(task, history)` 返回一份草稿，其中 `history` 是此前各轮的 `(草稿, 反馈)` 列表。`evaluate(task, draft)` 返回 `(是否通过, 反馈)`。循环在通过或用完轮数时结束，返回 `{\"draft\": 最后的草稿, \"passed\": 是否通过, \"rounds\": 生成的次数, \"history\": 完整的历史}`。两处细节决定这个模式是否有效。生成时要能看到此前全部的草稿和反馈，否则模型可能在两种错误之间来回。评估的标准要具体到可以检查，这里用一个普通函数来代替，实际中可以是测试、校验器或另一个模型。",
+  "en": "Implement `refine(generate, evaluate, task, max_rounds=3)`. `generate(task, history)` returns a draft, where `history` is the list of `(draft, feedback)` pairs of the earlier rounds. `evaluate(task, draft)` returns `(passed, feedback)`. The loop ends on a pass or when the rounds are used up, and `{\"draft\": last draft, \"passed\": bool, \"rounds\": number of generations, \"history\": full history}` is returned. Two details decide whether the pattern works. The generator has to see all earlier drafts with their feedback, since a model may otherwise alternate between two mistakes. The criteria of the evaluator have to be specific enough to check, represented here by an ordinary function, which in practice can be a test suite, a validator or another model."
+ },
+ "hints": [
+  {
+   "zh": "每一轮先生成，再评估，再把这一轮的 `(草稿, 反馈)` 记入历史。通过时立即返回。",
+   "en": "Every round generates, then evaluates, then records `(draft, feedback)` in the history. Return at once on a pass."
+  },
+  {
+   "zh": "传给 `generate` 的 `history` 不应包含当前这一轮。测试会检查每次调用时看到的历史长度。",
+   "en": "The `history` passed to `generate` must not include the current round. The tests check the length of the history seen at every call."
+  }
+ ]
+}

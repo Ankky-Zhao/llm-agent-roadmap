@@ -645,7 +645,7 @@
   }
  },
  {
-  "topic": "tool_calling",
+  "topic": "structured_output",
   "level": "core",
   "type": "official",
   "lang": "en",
@@ -660,7 +660,7 @@
   }
  },
  {
-  "topic": "tool_calling",
+  "topic": "structured_output",
   "level": "core",
   "type": "official",
   "lang": "en",
@@ -675,7 +675,7 @@
   }
  },
  {
-  "topic": "tool_calling",
+  "topic": "structured_output",
   "level": "core",
   "type": "official",
   "lang": "en",
@@ -690,7 +690,7 @@
   }
  },
  {
-  "topic": "tool_calling",
+  "topic": "structured_output",
   "level": "deep",
   "type": "code",
   "lang": "en",
@@ -705,7 +705,7 @@
   }
  },
  {
-  "topic": "tool_calling",
+  "topic": "structured_output",
   "level": "deep",
   "type": "code",
   "lang": "en",
